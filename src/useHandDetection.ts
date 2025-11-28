@@ -10,6 +10,7 @@ export const useHandDetection = (
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const handsRef = useRef<Hands | null>(null)
   const [handsDetected, setHandsDetected] = useState<number>(0)
+  const [handLandmarks, setHandLandmarks] = useState<Results['multiHandLandmarks']>(undefined)
   const animationFrameRef = useRef<number | undefined>(undefined)
 
   const onResults = (results: Results) => {
@@ -18,8 +19,9 @@ export const useHandDetection = (
     const canvasCtx = canvasRef.current.getContext('2d')
     if (!canvasCtx) return
 
-    // Update detected hands count
+    // Update detected hands count and landmarks
     setHandsDetected(results.multiHandLandmarks?.length || 0)
+    setHandLandmarks(results.multiHandLandmarks)
 
     // Clear canvas
     canvasCtx.save()
@@ -93,5 +95,6 @@ export const useHandDetection = (
   return {
     canvasRef,
     handsDetected,
+    handLandmarks,
   }
 }

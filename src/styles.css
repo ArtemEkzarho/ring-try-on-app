@@ -152,7 +152,6 @@ body {
   border-radius: var(--radius-sm);
   overflow: hidden;
   box-shadow: var(--shadow-md);
-  /* Ensure proper aspect ratio on mobile */
   aspect-ratio: 4 / 3;
   display: flex;
   align-items: center;
@@ -183,6 +182,16 @@ body {
   z-index: 10;
 }
 
+.ring-renderer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 15;
+}
+
 .camera-error {
   padding: var(--spacing-lg);
   text-align: center;
@@ -203,7 +212,6 @@ body {
   }
 
   .camera-video {
-    height: auto;
     object-fit: contain;
   }
 
@@ -243,7 +251,8 @@ body {
 
 .camera-toggle-btn,
 .camera-switch-btn,
-.hand-detection-btn {
+.hand-detection-btn,
+.ring-toggle-btn {
   padding: var(--spacing-sm) var(--spacing-lg);
   font-size: var(--font-size-base);
   font-weight: var(--font-weight-medium);
@@ -285,9 +294,18 @@ body {
   background-color: #059669;
 }
 
+.ring-toggle-btn {
+  background-color: #8b5cf6;
+}
+
+.ring-toggle-btn:hover {
+  background-color: #7c3aed;
+}
+
 .camera-toggle-btn:active,
 .camera-switch-btn:active,
-.hand-detection-btn:active {
+.hand-detection-btn:active,
+.ring-toggle-btn:active {
   transform: scale(0.98);
 }
 
@@ -311,7 +329,8 @@ body {
 
   .camera-toggle-btn,
   .camera-switch-btn,
-  .hand-detection-btn {
+  .hand-detection-btn,
+  .ring-toggle-btn {
     padding: var(--spacing-md) var(--spacing-xl);
     font-size: var(--font-size-lg);
     min-width: 200px;
