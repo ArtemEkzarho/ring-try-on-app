@@ -153,9 +153,22 @@ body {
   overflow: hidden;
   box-shadow: var(--shadow-md);
   aspect-ratio: 4 / 3;
+  container-type: size;
   display: flex;
   align-items: center;
   justify-content: center;
+}
+
+/* Has the exact shape of the video, so everything layered on it lines up with the frame.
+   Covers the container on mobile, fits inside it on larger screens. */
+.video-stage {
+  --video-aspect: 1.7778;
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: max(100cqw, 100cqh * var(--video-aspect));
+  aspect-ratio: var(--video-aspect);
 }
 
 .camera-video {
@@ -165,8 +178,6 @@ body {
   width: 100%;
   height: 100%;
   display: block;
-  object-fit: cover;
-  object-position: center;
   /* Prevent video controls on mobile */
   -webkit-user-select: none;
   user-select: none;
@@ -211,8 +222,8 @@ body {
     border-radius: var(--radius-md);
   }
 
-  .camera-video {
-    object-fit: contain;
+  .video-stage {
+    width: min(100cqw, 100cqh * var(--video-aspect));
   }
 
   .camera-error {

@@ -17,3 +17,10 @@ Runs ESLint to check code quality and identify potential issues in the codebase.
 
 ### `npm run preview`
 Locally preview the production build. Run this after `npm run build` to test the production bundle before deployment.
+
+### `npm test`
+Runs the unit tests (Vitest).
+
+## Deployment
+
+Hosted on Vercel at https://ring-try-on-app.vercel.app. Every push to `main` on GitHub is deployed to production automatically.

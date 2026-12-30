@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState, type CSSProperties, type SyntheticEvent } from 'react'
 import { RingRenderer } from './RingRenderer'
 import { useCamera } from './useCamera'
 import { useHandDetection } from './useHandDetection'
@@ -8,34 +8,16 @@ function App() {
   const [isHandDetectionEnabled, setIsHandDetectionEnabled] = useState(false)
   const [isRingVisible, setIsRingVisible] = useState(false)
   const [videoDimensions, setVideoDimensions] = useState({ width: 0, height: 0 })
+  const hasVideoDimensions = videoDimensions.width > 0 && videoDimensions.height > 0
   const { canvasRef, handsDetected, handLandmarks } = useHandDetection(
     videoRef,
     isHandDetectionEnabled && isCameraOn
   )
 
-  // Sync canvas size with video and update dimensions
-  useEffect(() => {
-    const video = videoRef.current
-    const canvas = canvasRef.current
-
-    if (!video || !canvas) return
-
-    const updateCanvasSize = () => {
-      if (videoRef.current && canvasRef.current) {
-        canvasRef.current.width = videoRef.current.videoWidth
-        canvasRef.current.height = videoRef.current.videoHeight
-        setVideoDimensions({
-          width: videoRef.current.videoWidth,
-          height: videoRef.current.videoHeight,
-        })
-      }
-    }
-
-    video.addEventListener('loadedmetadata', updateCanvasSize)
-    return () => {
-      video.removeEventListener('loadedmetadata', updateCanvasSize)
-    }
-  }, [videoRef, canvasRef])
+  const updateVideoDimensions = (event: SyntheticEvent<HTMLVideoElement>) => {
+    const { videoWidth, videoHeight } = event.currentTarget
+    setVideoDimensions({ width: videoWidth, height: videoHeight })
+  }
 
   const toggleHandDetection = () => {
     setIsHandDetectionEnabled(!isHandDetectionEnabled)
@@ -58,18 +40,37 @@ function App() {
         {cameraError ? (
           <div className="camera-error">{cameraError}</div>
         ) : isCameraOn ? (
-          <>
-            <video ref={videoRef} autoPlay playsInline className="camera-video" />
-            {isHandDetectionEnabled && <canvas ref={canvasRef} className="hand-canvas" />}
-            {isRingVisible && (
-              <RingRenderer
-                className="ring-renderer"
-                handLandmarks={handLandmarks}
-                videoWidth={videoDimensions.width}
-                videoHeight={videoDimensions.height}
+          <div
+            className="video-stage"
+            style={
+              hasVideoDimensions
+                ? ({
+                    '--video-aspect': videoDimensions.width / videoDimensions.height,
+                  } as CSSProperties)
+                : undefined
+            }
+          >
+            <video
+              ref={videoRef}
+              autoPlay
+              playsInline
+              muted
+              className="camera-video"
+              onLoadedMetadata={updateVideoDimensions}
+              onResize={updateVideoDimensions}
+            />
+            {isHandDetectionEnabled && (
+              <canvas
+                ref={canvasRef}
+                width={videoDimensions.width}
+                height={videoDimensions.height}
+                className="hand-canvas"
               />
             )}
-          </>
+            {isRingVisible && hasVideoDimensions && (
+              <RingRenderer className="ring-renderer" handLandmarks={handLandmarks} />
+            )}
+          </div>
         ) : (
           <div className="camera-off">
             <p>Camera is off</p>

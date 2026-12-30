@@ -1,100 +1,113 @@
-import { drawConnectors, drawLandmarks } from '@mediapipe/drawing_utils'
-import { Hands, HAND_CONNECTIONS } from '@mediapipe/hands'
-import type { Results } from '@mediapipe/hands'
+import {
+  DrawingUtils,
+  HandLandmarker,
+  type HandLandmarkerResult,
+  type NormalizedLandmark,
+} from '@mediapipe/tasks-vision'
+import wasmLoaderPath from '@mediapipe/tasks-vision/vision_wasm_internal.js?url'
+import wasmBinaryPath from '@mediapipe/tasks-vision/vision_wasm_internal.wasm?url'
 import { useEffect, useRef, useState } from 'react'
+
+const MODEL_URL =
+  'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task'
+
+const createHandLandmarker = () =>
+  HandLandmarker.createFromOptions(
+    { wasmLoaderPath, wasmBinaryPath },
+    {
+      baseOptions: { modelAssetPath: MODEL_URL, delegate: 'GPU' },
+      runningMode: 'VIDEO',
+      numHands: 2,
+      minHandDetectionConfidence: 0.5,
+      minTrackingConfidence: 0.5,
+    }
+  )
+
+const drawHands = (canvas: HTMLCanvasElement, hands: NormalizedLandmark[][]) => {
+  const canvasCtx = canvas.getContext('2d')
+  if (!canvasCtx) return
+
+  canvasCtx.clearRect(0, 0, canvas.width, canvas.height)
+  const drawingUtils = new DrawingUtils(canvasCtx)
+
+  for (const landmarks of hands) {
+    // Draw connections (bones)
+    drawingUtils.drawConnectors(landmarks, HandLandmarker.HAND_CONNECTIONS, {
+      color: '#00FF00',
+      lineWidth: 2,
+    })
+
+    // Draw landmarks (joints)
+    drawingUtils.drawLandmarks(landmarks, {
+      color: '#FF0000',
+      lineWidth: 1,
+      radius: 3,
+    })
+  }
+}
 
 export const useHandDetection = (
   videoRef: React.RefObject<HTMLVideoElement | null>,
   isEnabled: boolean
 ) => {
   const canvasRef = useRef<HTMLCanvasElement>(null)
-  const handsRef = useRef<Hands | null>(null)
-  const [handsDetected, setHandsDetected] = useState<number>(0)
-  const [handLandmarks, setHandLandmarks] = useState<Results['multiHandLandmarks']>(undefined)
-  const animationFrameRef = useRef<number | undefined>(undefined)
-
-  const onResults = (results: Results) => {
-    if (!canvasRef.current) return
-
-    const canvasCtx = canvasRef.current.getContext('2d')
-    if (!canvasCtx) return
-
-    // Update detected hands count and landmarks
-    setHandsDetected(results.multiHandLandmarks?.length || 0)
-    setHandLandmarks(results.multiHandLandmarks)
-
-    // Clear canvas
-    canvasCtx.save()
-    canvasCtx.clearRect(0, 0, canvasRef.current.width, canvasRef.current.height)
-
-    // Draw hand landmarks if detected
-    if (results.multiHandLandmarks) {
-      for (const landmarks of results.multiHandLandmarks) {
-        // Draw connections (bones)
-        drawConnectors(canvasCtx, landmarks, HAND_CONNECTIONS, {
-          color: '#00FF00',
-          lineWidth: 2,
-        })
-
-        // Draw landmarks (joints)
-        drawLandmarks(canvasCtx, landmarks, {
-          color: '#FF0000',
-          lineWidth: 1,
-          radius: 3,
-        })
-      }
-    }
-
-    canvasCtx.restore()
-  }
+  const [handLandmarks, setHandLandmarks] = useState<HandLandmarkerResult['landmarks']>([])
 
   useEffect(() => {
-    if (!isEnabled || !videoRef.current || !canvasRef.current) return
+    if (!isEnabled) return
 
-    // Initialize MediaPipe Hands
-    const hands = new Hands({
-      locateFile: (file) => {
-        return `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`
-      },
-    })
+    let isStopped = false
+    let animationFrame = 0
+    let lastVideoTime = -1
+    let handLandmarker: HandLandmarker | undefined
 
-    hands.setOptions({
-      maxNumHands: 2,
-      modelComplexity: 1,
-      minDetectionConfidence: 0.5,
-      minTrackingConfidence: 0.5,
-    })
+    const detectHands = () => {
+      const video = videoRef.current
 
-    hands.onResults(onResults)
-    handsRef.current = hands
-
-    // Start detection loop
-    const detectHands = async () => {
-      if (videoRef.current && videoRef.current.readyState === 4 && handsRef.current) {
-        try {
-          await handsRef.current.send({ image: videoRef.current })
-        } catch (err) {
-          console.error('Hand detection error:', err)
-        }
+      // Skip frames that have already been processed
+      if (
+        handLandmarker &&
+        video &&
+        video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA &&
+        video.currentTime !== lastVideoTime
+      ) {
+        lastVideoTime = video.currentTime
+        const { landmarks } = handLandmarker.detectForVideo(video, performance.now())
+        setHandLandmarks(landmarks)
+        if (canvasRef.current) drawHands(canvasRef.current, landmarks)
       }
-      animationFrameRef.current = requestAnimationFrame(detectHands)
+
+      animationFrame = requestAnimationFrame(detectHands)
     }
 
-    detectHands()
+    const start = async () => {
+      try {
+        const landmarker = await createHandLandmarker()
+        // Detection may have been turned off while the model was loading
+        if (isStopped) {
+          landmarker.close()
+          return
+        }
+        handLandmarker = landmarker
+        detectHands()
+      } catch (err) {
+        console.error('Hand detection error:', err)
+      }
+    }
+
+    start()
 
     return () => {
-      if (animationFrameRef.current) {
-        cancelAnimationFrame(animationFrameRef.current)
-      }
-      if (handsRef.current) {
-        handsRef.current.close()
-      }
+      isStopped = true
+      cancelAnimationFrame(animationFrame)
+      handLandmarker?.close()
+      setHandLandmarks([])
     }
   }, [isEnabled, videoRef])
 
   return {
     canvasRef,
-    handsDetected,
+    handsDetected: handLandmarks.length,
     handLandmarks,
   }
 }

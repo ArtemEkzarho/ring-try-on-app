@@ -1,30 +1,91 @@
-import { Canvas, useLoader } from '@react-three/fiber'
-import { useRef, useEffect } from 'react'
+import { Environment, Lightformer } from '@react-three/drei'
+import { Canvas, useFrame, useLoader, useThree } from '@react-three/fiber'
+import { Bloom, EffectComposer, N8AO } from '@react-three/postprocessing'
+import { Suspense, useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
+import ringModelUrl from './assets/ring.glb?url'
+import { getRingTransform, type Landmark } from './ringTransform'
 
-interface RingModelProps {
-  position: [number, number, number]
-  rotation: [number, number, number]
-  scale: number
-  isTracking: boolean
-}
+// Geometry of ring.glb: the finger hole runs along X and is off-centre
+const MODEL_HOLE_AXIS = new THREE.Vector3(1, 0, 0)
+const MODEL_CENTER = new THREE.Vector3(-10.083, 0, -0.507)
+const MODEL_HOLE_DIAMETER = 20
 
-function RingModel({ position, rotation, scale, isTracking }: RingModelProps) {
-  const meshRef = useRef<THREE.Group>(null)
-  const gltf = useLoader(GLTFLoader, '/src/assets/untitled_4.glb')
+// Stand-in for the finger, slightly thinner than the hole so it never cuts into the ring
+const FINGER_RADIUS = 9.5
+const FINGER_LENGTH = 40
+
+// Smoothing factor (lower = smoother but more lag)
+const SMOOTHING = 0.3
+
+function RingModel({ landmarks }: { landmarks: Landmark[] }) {
+  const groupRef = useRef<THREE.Group>(null)
+  const targetRef = useRef<{
+    position: THREE.Vector3
+    quaternion: THREE.Quaternion
+    scale: number
+  } | null>(null)
+  const isPlacedRef = useRef(false)
+  const gltf = useLoader(GLTFLoader, ringModelUrl, (loader) => {
+    loader.setMeshoptDecoder(MeshoptDecoder)
+  })
+  const viewport = useThree((state) => state.viewport)
+
+  // Clone and enhance model with PBR materials
+  const enhancedModel = useMemo(() => {
+    const clonedScene = gltf.scene.clone()
+    const gold = new THREE.MeshStandardMaterial({
+      metalness: 0.95,
+      roughness: 0.15,
+      color: new THREE.Color(0xffd700),
+      envMapIntensity: 1.5,
+    })
+
+    clonedScene.traverse((child) => {
+      if (child instanceof THREE.Mesh) {
+        child.material = gold
+        child.castShadow = true
+        child.receiveShadow = true
+      }
+    })
+
+    clonedScene.position.copy(MODEL_CENTER).negate()
+    return clonedScene
+  }, [gltf])
 
   useEffect(() => {
-    if (meshRef.current) {
-      meshRef.current.position.set(position[0], position[1], position[2])
-      meshRef.current.rotation.set(rotation[0], rotation[1], rotation[2])
-      meshRef.current.scale.set(scale, scale, scale)
+    const { position, direction, fingerWidth } = getRingTransform(landmarks, viewport)
+    targetRef.current = {
+      position,
+      quaternion: new THREE.Quaternion().setFromUnitVectors(MODEL_HOLE_AXIS, direction),
+      scale: fingerWidth / MODEL_HOLE_DIAMETER,
     }
-  }, [position, rotation, scale])
+  }, [landmarks, viewport])
+
+  useFrame(() => {
+    const group = groupRef.current
+    const target = targetRef.current
+    if (!group || !target) return
+
+    // Jump straight onto the finger the first time, then follow it smoothly
+    const alpha = isPlacedRef.current ? SMOOTHING : 1
+    isPlacedRef.current = true
+
+    group.position.lerp(target.position, alpha)
+    group.quaternion.slerp(target.quaternion, alpha)
+    group.scale.setScalar(THREE.MathUtils.lerp(group.scale.x, target.scale, alpha))
+  })
 
   return (
-    <group ref={meshRef}>
-      <primitive object={gltf.scene.clone()} />
+    <group ref={groupRef}>
+      {/* Invisible finger: fills only the depth buffer, hiding the far side of the ring */}
+      <mesh rotation={[0, 0, Math.PI / 2]} renderOrder={-1}>
+        <cylinderGeometry args={[FINGER_RADIUS, FINGER_RADIUS, FINGER_LENGTH, 48]} />
+        <meshBasicMaterial colorWrite={false} />
+      </mesh>
+      <primitive object={enhancedModel} />
     </group>
   )
 }
@@ -32,73 +93,15 @@ function RingModel({ position, rotation, scale, isTracking }: RingModelProps) {
 interface RingRendererProps {
   className?: string
   handLandmarks?: Array<Array<{ x: number; y: number; z: number }>>
-  videoWidth: number
-  videoHeight: number
 }
 
-export function RingRenderer({ className, handLandmarks, videoWidth, videoHeight }: RingRendererProps) {
-  const hasHand = handLandmarks && handLandmarks.length > 0
-
-  // Calculate ring position, rotation, and scale based on hand landmarks
-  const getRingTransform = (): {
-    position: [number, number, number]
-    rotation: [number, number, number]
-    scale: number
-  } => {
-    if (!hasHand || !videoWidth || !videoHeight) {
-      return {
-        position: [0, 0, 0],
-        rotation: [Math.PI / 2, 0, 0],
-        scale: 0.15,
-      }
-    }
-
-    const landmarks = handLandmarks[0]
-
-    // Middle finger landmarks: 9 (base), 10 (middle), 11 (top), 12 (tip)
-    const fingerBase = landmarks[9]  // MCP joint (where ring sits)
-    const fingerMid = landmarks[10]   // PIP joint
-
-    // Convert normalized coordinates to pixel coordinates
-    const baseX = fingerBase.x * videoWidth
-    const baseY = fingerBase.y * videoHeight
-    const midX = fingerMid.x * videoWidth
-    const midY = fingerMid.y * videoHeight
-
-    // Calculate finger width (approximate ring size) using index and ring finger bases
-    const indexBase = landmarks[5]   // Index finger base
-    const ringFingerBase = landmarks[13]  // Ring finger base
-    const fingerWidth = Math.abs(indexBase.x - ringFingerBase.x) * videoWidth
-
-    // Convert pixel coordinates to normalized device coordinates (-1 to 1)
-    // Adjusting for canvas coordinate system
-    const x = (baseX / videoWidth) * 2 - 1
-    const y = -((baseY / videoHeight) * 2 - 1)
-    const z = -fingerBase.z * 2
-
-    // Calculate rotation based on finger direction
-    const dx = midX - baseX
-    const dy = midY - baseY
-    const angleZ = Math.atan2(dy, dx)
-
-    // Scale based on finger width and distance from camera
-    const baseScale = 0.15
-    const depthScale = 1 - fingerBase.z * 0.5  // Closer = larger
-    const widthScale = fingerWidth / 100  // Normalize to reasonable size
-    const finalScale = baseScale * depthScale * widthScale
-
-    return {
-      position: [x, y, z],
-      rotation: [Math.PI / 2, 0, angleZ],  // Rotate to match finger orientation
-      scale: finalScale,
-    }
-  }
-
-  const { position, rotation, scale } = getRingTransform()
+export function RingRenderer({ className, handLandmarks }: RingRendererProps) {
+  const landmarks = handLandmarks?.[0]
 
   return (
     <div className={className}>
       <Canvas
+        shadows
         orthographic
         camera={{
           position: [0, 0, 5],
@@ -112,18 +115,72 @@ export function RingRenderer({ className, handLandmarks, videoWidth, videoHeight
           powerPreference: 'high-performance',
           antialias: true,
           alpha: true,
+          toneMapping: THREE.ACESFilmicToneMapping,
+          toneMappingExposure: 1.2,
+          outputColorSpace: THREE.SRGBColorSpace,
         }}
         dpr={[1, 2]}
       >
-        <ambientLight intensity={1.2} />
-        <directionalLight position={[5, 5, 5]} intensity={0.8} />
-        <directionalLight position={[-5, -5, -5]} intensity={0.3} />
-        <RingModel
-          position={position}
-          rotation={rotation}
-          scale={scale}
-          isTracking={hasHand}
+        {/* Advanced lighting for photorealism */}
+        <ambientLight intensity={0.4} />
+
+        {/* Key light - simulates main light source */}
+        <directionalLight
+          position={[5, 5, 5]}
+          intensity={1.5}
+          castShadow
+          shadow-mapSize-width={1024}
+          shadow-mapSize-height={1024}
         />
+
+        {/* Fill light - softens shadows */}
+        <directionalLight position={[-3, 2, -3]} intensity={0.5} />
+
+        {/* Rim light - adds edge definition */}
+        <directionalLight position={[0, -2, -5]} intensity={0.3} />
+
+        {/* Point lights for sparkle effect on metal */}
+        <pointLight position={[2, 3, 2]} intensity={0.8} color="#ffffff" />
+        <pointLight position={[-2, -1, 2]} intensity={0.4} color="#ffd700" />
+
+        {/* Hemisphere light for natural ambient */}
+        <hemisphereLight color="#ffffff" groundColor="#888888" intensity={0.6} />
+
+        {/* Polished metal is black without something to reflect */}
+        <Environment resolution={256}>
+          <Lightformer intensity={2} position={[0, 3, 4]} scale={[8, 3, 1]} />
+          <Lightformer intensity={1} position={[-5, 0, 2]} scale={[3, 6, 1]} />
+          <Lightformer intensity={1} position={[5, 0, 2]} scale={[3, 6, 1]} />
+          <Lightformer intensity={0.5} position={[0, -4, 3]} scale={[8, 2, 1]} />
+        </Environment>
+
+        {/* Render ring with hand tracking data */}
+        {landmarks ? (
+          <Suspense fallback={null}>
+            <RingModel landmarks={landmarks} />
+          </Suspense>
+        ) : (
+          /* Show centered ring when no hand detected */
+          <mesh position={[0, 0, 0]} scale={0.15}>
+            <torusGeometry args={[1, 0.3, 16, 32]} />
+            <meshStandardMaterial color={0xffd700} metalness={0.95} roughness={0.15} />
+          </mesh>
+        )}
+
+        {/* Post-processing for realism */}
+        <EffectComposer>
+          {/* N8AO - Modern ambient occlusion without needing NormalPass */}
+          <N8AO
+            aoRadius={0.5}
+            intensity={1.5}
+            quality="performance"
+            distanceFalloff={1}
+            color="black"
+          />
+
+          {/* Bloom - adds glow to highlights for jewelry sparkle */}
+          <Bloom intensity={0.3} luminanceThreshold={0.9} luminanceSmoothing={0.9} />
+        </EffectComposer>
       </Canvas>
     </div>
   )
