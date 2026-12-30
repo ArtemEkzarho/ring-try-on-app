@@ -7,10 +7,10 @@ import {
   type SyntheticEvent,
 } from 'react'
 import { ErrorBoundary } from './ErrorBoundary'
-import { FingerPicker } from './FingerPicker'
 import { Icon } from './Icon'
 import { LoadingSteps } from './LoadingSteps'
-import type { Finger } from './ringTransform'
+import { RingFitting } from './RingFitting'
+import { DEFAULT_RING_POSITION, type RingPlacement } from './ringTransform'
 import { useCamera } from './useCamera'
 import { useHandDetection } from './useHandDetection'
 
@@ -29,7 +29,9 @@ function App() {
     stopCamera,
     switchCamera,
   } = useCamera()
-  const [finger, setFinger] = useState<Finger>('ring')
+  const [rings, setRings] = useState<RingPlacement[]>([
+    { finger: 'ring', position: DEFAULT_RING_POSITION },
+  ])
   const [isRingVisible, setIsRingVisible] = useState(true)
   const [arePointsVisible, setArePointsVisible] = useState(false)
   const [ringStatus, setRingStatus] = useState<'loading' | 'ready' | 'error'>('loading')
@@ -58,10 +60,12 @@ function App() {
     return (
       <main className="start-screen">
         <div className="start-intro">
-          <h1 className="start-title">Try the ring on your own hand</h1>
-          <p className="start-text">Pick a finger, then point your camera at your hand.</p>
+          <h1 className="start-title">Try rings on your own hand</h1>
+          <p className="start-text">
+            Pick one or more fingers, then point your camera at your hand.
+          </p>
         </div>
-        <FingerPicker value={finger} onChange={setFinger} size="large" />
+        <RingFitting rings={rings} onChange={setRings} size="large" />
         <div className="start-action">
           <button className="primary-btn" onClick={() => startCamera()}>
             Open camera
@@ -157,7 +161,7 @@ function App() {
                 <RingRenderer
                   className="stage-layer"
                   landmarks={landmarks}
-                  finger={finger}
+                  rings={rings}
                   onReady={handleRingReady}
                 />
               </Suspense>
@@ -171,7 +175,7 @@ function App() {
       </div>
 
       <div className="controls">
-        <FingerPicker value={finger} onChange={setFinger} size="compact" />
+        <RingFitting rings={rings} onChange={setRings} size="compact" />
         <div className="tools">
           <button
             className="tool-btn"
@@ -181,7 +185,7 @@ function App() {
             onClick={() => setIsRingVisible(!isRingVisible)}
           >
             <Icon name="ring" />
-            Show ring
+            Show rings
           </button>
           <button
             className="tool-btn"

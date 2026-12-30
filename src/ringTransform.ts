@@ -23,8 +23,13 @@ const FINGER_BONES: Record<Finger, { base: number; joint: number; thickness: num
   pinky: { base: 17, joint: 18, thickness: 0.8 },
 }
 
-// How far along that bone a ring sits (0 = knuckle, 1 = next joint)
-const RING_POSITION_ON_BONE = 0.4
+export const DEFAULT_RING_POSITION = 0.4
+
+export interface RingPlacement {
+  finger: Finger
+  /** How far along the finger bone the ring sits: 0 = knuckle, 1 = next joint */
+  position: number
+}
 
 /**
  * Where the ring goes for a detected hand (MediaPipe landmarks).
@@ -33,23 +38,20 @@ const RING_POSITION_ON_BONE = 0.4
  * stage units with the origin in the centre and y pointing up. The stage must have the
  * same aspect ratio as the video.
  */
-export function getRingTransform(landmarks: Landmark[], stage: Stage, finger: Finger) {
+export function getRingTransform(landmarks: Landmark[], stage: Stage, placement: RingPlacement) {
   // MediaPipe z uses roughly the same scale as x and gets smaller towards the camera
   const toStage = ({ x, y, z }: Landmark) =>
     new THREE.Vector3((x - 0.5) * stage.width, (0.5 - y) * stage.height, -z * stage.width)
 
-  const bone = FINGER_BONES[finger]
+  const bone = FINGER_BONES[placement.finger]
   const base = toStage(landmarks[bone.base])
   const joint = toStage(landmarks[bone.joint])
   const indexMcp = toStage(landmarks[5])
   const ringMcp = toStage(landmarks[13])
 
-  const position = base.clone().lerp(joint, RING_POSITION_ON_BONE)
-  // The camera is orthographic, so depth would only risk clipping the ring
-  position.z = 0
-
   return {
-    position,
+    // Depth is relative to the wrist; it decides which ring is in front when fingers overlap
+    position: base.clone().lerp(joint, placement.position),
     direction: joint.clone().sub(base).normalize(),
     // Index and ring finger knuckles are two finger widths apart
     fingerWidth: (indexMcp.distanceTo(ringMcp) / 2) * bone.thickness,

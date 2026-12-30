@@ -6,7 +6,7 @@ import * as THREE from 'three'
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import ringModelUrl from './assets/ring.glb?url'
-import { getRingTransform, type Finger, type Landmark } from './ringTransform'
+import { getRingTransform, type Finger, type Landmark, type RingPlacement } from './ringTransform'
 
 // Geometry of ring.glb: the finger hole runs along X and is off-centre
 const MODEL_HOLE_AXIS = new THREE.Vector3(1, 0, 0)
@@ -20,15 +20,15 @@ const FINGER_LENGTH = 40
 // Smoothing factor (lower = smoother but more lag)
 const SMOOTHING = 0.3
 
-interface RingProps {
+interface RingModelProps {
+  model: THREE.Object3D
   /** The hand to put the ring on; nothing is drawn without one */
   landmarks?: Landmark[]
   finger: Finger
-  /** Called once the ring model is loaded */
-  onReady: () => void
+  position: number
 }
 
-function RingModel({ landmarks, finger, onReady }: RingProps) {
+function RingModel({ model, landmarks, finger, position }: RingModelProps) {
   const groupRef = useRef<THREE.Group>(null)
   const targetRef = useRef<{
     position: THREE.Vector3
@@ -36,14 +36,11 @@ function RingModel({ landmarks, finger, onReady }: RingProps) {
     scale: number
   } | null>(null)
   const isPlacedRef = useRef(false)
-  const gltf = useLoader(GLTFLoader, ringModelUrl, (loader) => {
-    loader.setMeshoptDecoder(MeshoptDecoder)
-  })
   const viewport = useThree((state) => state.viewport)
 
   // Clone and enhance model with PBR materials
   const enhancedModel = useMemo(() => {
-    const clonedScene = gltf.scene.clone()
+    const clonedScene = model.clone()
     const gold = new THREE.MeshStandardMaterial({
       metalness: 0.95,
       roughness: 0.15,
@@ -61,24 +58,20 @@ function RingModel({ landmarks, finger, onReady }: RingProps) {
 
     clonedScene.position.copy(MODEL_CENTER).negate()
     return clonedScene
-  }, [gltf])
-
-  useEffect(() => {
-    onReady()
-  }, [onReady])
+  }, [model])
 
   useEffect(() => {
     if (!landmarks) {
       targetRef.current = null
       return
     }
-    const { position, direction, fingerWidth } = getRingTransform(landmarks, viewport, finger)
+    const ring = getRingTransform(landmarks, viewport, { finger, position })
     targetRef.current = {
-      position,
-      quaternion: new THREE.Quaternion().setFromUnitVectors(MODEL_HOLE_AXIS, direction),
-      scale: fingerWidth / MODEL_HOLE_DIAMETER,
+      position: ring.position,
+      quaternion: new THREE.Quaternion().setFromUnitVectors(MODEL_HOLE_AXIS, ring.direction),
+      scale: ring.fingerWidth / MODEL_HOLE_DIAMETER,
     }
-  }, [landmarks, viewport, finger])
+  }, [landmarks, viewport, finger, position])
 
   useFrame(() => {
     const group = groupRef.current
@@ -112,17 +105,38 @@ function RingModel({ landmarks, finger, onReady }: RingProps) {
   )
 }
 
-export function RingRenderer({ className, ...ring }: RingProps & { className?: string }) {
+interface RingsProps {
+  landmarks?: Landmark[]
+  rings: RingPlacement[]
+  /** Called once the ring model is loaded */
+  onReady: () => void
+}
+
+function Rings({ landmarks, rings, onReady }: RingsProps) {
+  const gltf = useLoader(GLTFLoader, ringModelUrl, (loader) => {
+    loader.setMeshoptDecoder(MeshoptDecoder)
+  })
+
+  useEffect(() => {
+    onReady()
+  }, [onReady])
+
+  return rings.map((ring) => (
+    <RingModel key={ring.finger} model={gltf.scene} landmarks={landmarks} {...ring} />
+  ))
+}
+
+export function RingRenderer({ className, ...rings }: RingsProps & { className?: string }) {
   return (
     <div className={className}>
       <Canvas
         shadows
         orthographic
         camera={{
-          position: [0, 0, 5],
+          position: [0, 0, 20],
           zoom: 200,
           near: 0.1,
-          far: 1000,
+          far: 40,
         }}
         style={{ background: 'transparent' }}
         gl={{
@@ -171,7 +185,7 @@ export function RingRenderer({ className, ...ring }: RingProps & { className?: s
 
         {/* Render ring with hand tracking data */}
         <Suspense fallback={null}>
-          <RingModel {...ring} />
+          <Rings {...rings} />
         </Suspense>
 
         {/* Post-processing for realism */}
