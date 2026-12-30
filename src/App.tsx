@@ -41,12 +41,13 @@ function App() {
   // Loads alongside the permission prompt and survives switching cameras
   const isDetectionEnabled = isCameraOn || cameraStatus === 'starting'
   const {
-    canvasRef,
+    frameCanvasRef,
+    pointsCanvasRef,
     status: detectionStatus,
-    handLandmarks,
+    handStore,
+    isHandVisible,
     retry: retryDetection,
   } = useHandDetection(videoRef, isDetectionEnabled)
-  const landmarks = isCameraOn ? handLandmarks[0] : undefined
 
   const handleRingReady = useCallback(() => setRingStatus('ready'), [])
   const handleRingError = useCallback(() => setRingStatus('error'), [])
@@ -58,21 +59,24 @@ function App() {
 
   if (cameraStatus === 'off') {
     return (
-      <main className="start-screen">
-        <div className="start-intro">
-          <h1 className="start-title">Try rings on your own hand</h1>
-          <p className="start-text">
-            Pick one or more fingers, then point your camera at your hand.
-          </p>
-        </div>
-        <RingFitting rings={rings} onChange={setRings} size="large" />
-        <div className="start-action">
-          <button className="primary-btn" onClick={() => startCamera()}>
-            Open camera
-          </button>
-          <p className="start-note">Video is processed on your device and never uploaded.</p>
-        </div>
-      </main>
+      <>
+        <header className="site-header">Ring Try-On</header>
+        <main className="start-screen">
+          <div className="start-intro">
+            <h1 className="start-title">Try rings on your own hand</h1>
+            <p className="start-text">
+              Pick one or more fingers, then point your camera at your hand.
+            </p>
+          </div>
+          <RingFitting rings={rings} onChange={setRings} size="large" />
+          <div className="start-action">
+            <button className="primary-btn" onClick={() => startCamera()}>
+              Open camera
+            </button>
+            <p className="start-note">Video is processed on your device and never uploaded.</p>
+          </div>
+        </main>
+      </>
     )
   }
 
@@ -122,13 +126,14 @@ function App() {
     }
     return (
       <p className="stage-hint" role="status">
-        {landmarks ? '' : 'Show your hand to the camera'}
+        {isHandVisible ? '' : 'Show your hand to the camera'}
       </p>
     )
   }
 
   return (
     <main className="try-on">
+      <header className="site-header">Ring Try-On</header>
       <div className="camera-container">
         <div
           className={facingMode === 'user' ? 'video-stage is-mirrored' : 'video-stage'}
@@ -137,19 +142,22 @@ function App() {
           }
         >
           {isCameraOn && (
-            <video
-              ref={videoRef}
-              autoPlay
-              playsInline
-              muted
-              className="stage-layer"
-              onLoadedMetadata={updateVideoDimensions}
-              onResize={updateVideoDimensions}
-            />
+            <>
+              <video
+                ref={videoRef}
+                autoPlay
+                playsInline
+                muted
+                className="stage-layer"
+                onLoadedMetadata={updateVideoDimensions}
+                onResize={updateVideoDimensions}
+              />
+              <canvas ref={frameCanvasRef} className="stage-layer" />
+            </>
           )}
           {arePointsVisible && (
             <canvas
-              ref={canvasRef}
+              ref={pointsCanvasRef}
               width={videoDimensions.width}
               height={videoDimensions.height}
               className="stage-layer"
@@ -159,8 +167,8 @@ function App() {
             <ErrorBoundary onError={handleRingError}>
               <Suspense fallback={null}>
                 <RingRenderer
-                  className="stage-layer"
-                  landmarks={landmarks}
+                  className={isCameraOn ? 'stage-layer' : 'stage-layer is-hidden'}
+                  handStore={handStore}
                   rings={rings}
                   onReady={handleRingReady}
                 />

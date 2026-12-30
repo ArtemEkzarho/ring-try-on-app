@@ -1,4 +1,4 @@
-import type { NormalizedLandmark } from '@mediapipe/tasks-vision'
+import type { Landmark } from './ringTransform'
 
 // Pairs of MediaPipe landmarks joined by a bone
 const BONES = [
@@ -36,7 +36,7 @@ const BONES = [
 ]
 
 /** Draws the detected bones and joints over the video. */
-export function drawHands(canvas: HTMLCanvasElement, hands: NormalizedLandmark[][]) {
+export function drawHand(canvas: HTMLCanvasElement, landmarks: Landmark[] | null) {
   const context = canvas.getContext('2d')
   if (!context) return
 
@@ -46,18 +46,18 @@ export function drawHands(canvas: HTMLCanvasElement, hands: NormalizedLandmark[]
   context.fillStyle = '#FF0000'
   context.lineWidth = 2
 
-  for (const landmarks of hands) {
-    context.beginPath()
-    for (const [from, to] of BONES) {
-      context.moveTo(landmarks[from].x * width, landmarks[from].y * height)
-      context.lineTo(landmarks[to].x * width, landmarks[to].y * height)
-    }
-    context.stroke()
+  if (!landmarks) return
 
-    for (const { x, y } of landmarks) {
-      context.beginPath()
-      context.arc(x * width, y * height, 4, 0, 2 * Math.PI)
-      context.fill()
-    }
+  context.beginPath()
+  for (const [from, to] of BONES) {
+    context.moveTo(landmarks[from].x * width, landmarks[from].y * height)
+    context.lineTo(landmarks[to].x * width, landmarks[to].y * height)
+  }
+  context.stroke()
+
+  for (const { x, y } of landmarks) {
+    context.beginPath()
+    context.arc(x * width, y * height, 4, 0, 2 * Math.PI)
+    context.fill()
   }
 }

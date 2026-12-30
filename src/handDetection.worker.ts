@@ -6,12 +6,16 @@ import wasmBinaryPath from '@mediapipe/tasks-vision/vision_wasm_module_internal.
 
 export type DetectionRequest = { frame: ImageBitmap; timestamp: number }
 export type DetectionResponse =
-  { type: 'ready' } | { type: 'result'; hands: NormalizedLandmark[][] } | { type: 'error' }
+  | { type: 'ready' }
+  // The frame comes back with its result, so both can be shown together
+  | { type: 'result'; hand: NormalizedLandmark[] | null; frame: ImageBitmap }
+  | { type: 'error' }
 
 const MODEL_URL =
   'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task'
 
-const respond = (response: DetectionResponse) => self.postMessage(response)
+const respond = (response: DetectionResponse, transfer: Transferable[] = []) =>
+  self.postMessage(response, { transfer })
 
 const createHandLandmarker = (delegate: 'GPU' | 'CPU') =>
   HandLandmarker.createFromOptions(
@@ -19,7 +23,8 @@ const createHandLandmarker = (delegate: 'GPU' | 'CPU') =>
     {
       baseOptions: { modelAssetPath: MODEL_URL, delegate },
       runningMode: 'VIDEO',
-      numHands: 2,
+      // With more, the slow search for another hand would run on every frame
+      numHands: 1,
       minHandDetectionConfidence: 0.5,
       minTrackingConfidence: 0.5,
     }
@@ -32,12 +37,11 @@ const start = async () => {
   self.onmessage = ({ data: { frame, timestamp } }: MessageEvent<DetectionRequest>) => {
     try {
       const { landmarks } = handLandmarker.detectForVideo(frame, timestamp)
-      respond({ type: 'result', hands: landmarks })
+      respond({ type: 'result', hand: landmarks[0] ?? null, frame }, [frame])
     } catch (err) {
       console.error('Hand detection error:', err)
-      respond({ type: 'error' })
-    } finally {
       frame.close()
+      respond({ type: 'error' })
     }
   }
   respond({ type: 'ready' })

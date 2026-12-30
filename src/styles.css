@@ -1,17 +1,15 @@
-/* Velvet ring box: deep green lining, ivory text, one gold accent */
+/* Jewellery catalogue: white page, black type and lines, the metal is the only decoration */
 :root {
-  --velvet: #0f2a24;
-  --velvet-raised: #1a3d34;
-  --velvet-line: #35594e;
-  --ivory: #f5f0e3;
-  --ivory-muted: #b3c6bb;
-  --gold: #e6bc5c;
-  --gold-shade: #a97a24;
+  --page: #ffffff;
+  --ink: #000000;
+  --ink-muted: #5c5c5c;
+  --surface: #ececec;
+  --line: #cccccc;
+  --silver: linear-gradient(90deg, #6f7276, #f4f5f6 28%, #a5a8ac 48%, #ffffff 66%, #7d8084);
+  --radius: 8px;
+  --header-height: clamp(44px, 8dvh, 60px);
 
-  --font-display: 'Marcellus', Georgia, serif;
-  --font-ui: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-
-  color-scheme: dark;
+  color-scheme: light;
 }
 
 * {
@@ -26,11 +24,11 @@ html {
 }
 
 body {
-  font-family: var(--font-ui);
+  font-family: Rubik, system-ui, sans-serif;
   font-size: 1rem;
   line-height: 1.5;
-  color: var(--ivory);
-  background: var(--velvet);
+  color: var(--ink);
+  background: var(--page);
   /* Prevent pull-to-refresh on mobile */
   overscroll-behavior-y: contain;
 }
@@ -44,7 +42,7 @@ button {
 }
 
 :focus-visible {
-  outline: 2px solid var(--gold);
+  outline: 2px solid var(--ink);
   outline-offset: 3px;
 }
 
@@ -70,25 +68,37 @@ button {
 .primary-btn {
   min-height: 52px;
   padding: 0 32px;
-  border-radius: 26px;
-  background: var(--gold);
-  color: var(--velvet);
-  font-weight: 600;
+  border: 1px solid var(--ink);
+  border-radius: var(--radius);
+  background: var(--ink);
+  color: var(--page);
+  font-weight: 500;
 }
 
 .primary-btn:active {
-  background: #f1cd78;
+  background: var(--page);
+  color: var(--ink);
+}
+
+.site-header {
+  height: var(--header-height);
+  padding: 0 24px;
+  display: flex;
+  align-items: center;
+  background: var(--ink);
+  color: var(--page);
+  font-size: 1.125rem;
+  font-weight: 500;
 }
 
 /* ---------- Start screen ---------- */
 
 .start-screen {
-  min-height: 100vh;
-  min-height: 100dvh;
+  min-height: calc(100vh - var(--header-height));
+  min-height: calc(100dvh - var(--header-height));
   max-width: 480px;
   margin: 0 auto;
-  padding: max(clamp(20px, 5dvh, 40px), env(safe-area-inset-top)) 24px
-    max(24px, env(safe-area-inset-bottom));
+  padding: clamp(16px, 4dvh, 32px) 24px max(clamp(12px, 3dvh, 24px), env(safe-area-inset-bottom));
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -96,16 +106,15 @@ button {
 }
 
 .start-title {
-  font-family: var(--font-display);
-  font-size: clamp(2.125rem, 10vw, 3rem);
+  font-size: 2rem;
   font-weight: 400;
-  line-height: 1.1;
+  line-height: 1.15;
   text-wrap: balance;
 }
 
 .start-text {
   margin-top: 12px;
-  color: var(--ivory-muted);
+  color: var(--ink-muted);
 }
 
 .start-action {
@@ -116,7 +125,7 @@ button {
 
 .start-note {
   font-size: 0.8125rem;
-  color: var(--ivory-muted);
+  color: var(--ink-muted);
 }
 
 /* ---------- Ring fitting ---------- */
@@ -134,7 +143,7 @@ button {
 }
 
 .ring-fitting-large {
-  --finger-height: clamp(120px, 25dvh, 240px);
+  --finger-height: clamp(110px, 23dvh, 240px);
 }
 
 .ring-fitting-large .fingers {
@@ -157,8 +166,7 @@ button {
   width: min(100%, var(--finger-height) * 0.42);
   height: calc(var(--finger-height) * var(--length));
   border-radius: 999px 999px 0 0;
-  /* The colour under the gradient is what the finger fades from when it gets a ring */
-  background: linear-gradient(var(--velvet-line), var(--velvet-raised)) var(--velvet-raised);
+  background: var(--surface);
   transition: background-color 200ms;
 }
 
@@ -175,7 +183,7 @@ button {
   --length: 0.7;
 }
 
-/* The gold band slides onto the finger and shows where the ring sits */
+/* The silver band slides onto the finger and shows where the ring sits */
 .finger-shape::after {
   content: '';
   position: absolute;
@@ -183,14 +191,8 @@ button {
   height: max(6px, var(--finger-height) * 0.07);
   margin-bottom: calc(max(6px, var(--finger-height) * 0.07) / -2);
   border-radius: 4px;
-  background: linear-gradient(
-    90deg,
-    var(--gold-shade),
-    var(--gold) 30%,
-    #fff1c4 45%,
-    var(--gold) 60%,
-    var(--gold-shade)
-  );
+  background: var(--silver);
+  box-shadow: 0 0 0 1px var(--ink);
   opacity: 0;
   transform: translateY(calc(var(--finger-height) * -0.25));
   transition:
@@ -200,7 +202,7 @@ button {
 }
 
 .finger[aria-pressed='true'] .finger-shape {
-  background: var(--ivory);
+  background: var(--ink);
 }
 
 .finger[aria-pressed='true'] .finger-shape::after {
@@ -212,16 +214,16 @@ button {
   font-size: 0.8125rem;
   line-height: 20px;
   border-radius: 4px;
-  color: var(--ivory-muted);
+  color: var(--ink-muted);
 }
 
 .finger[aria-pressed='true'] .finger-label {
-  color: var(--ivory);
+  color: var(--ink);
 }
 
 .finger[aria-current='true'] .finger-label {
-  font-weight: 600;
-  text-decoration: underline 2px var(--gold);
+  font-weight: 500;
+  text-decoration: underline 1px;
   text-underline-offset: 5px;
 }
 
@@ -236,7 +238,7 @@ button {
 .ring-adjust-hint {
   flex: 1;
   text-align: center;
-  color: var(--ivory-muted);
+  color: var(--ink-muted);
 }
 
 .position-slider {
@@ -251,15 +253,13 @@ button {
 }
 
 .position-slider::-webkit-slider-runnable-track {
-  height: 6px;
-  border-radius: 3px;
-  background: var(--velvet-line);
+  height: 1px;
+  background: var(--ink);
 }
 
 .position-slider::-moz-range-track {
-  height: 6px;
-  border-radius: 3px;
-  background: var(--velvet-line);
+  height: 1px;
+  background: var(--ink);
 }
 
 /* The thumb is the ring seen from the side */
@@ -267,36 +267,26 @@ button {
   appearance: none;
   width: 14px;
   height: 30px;
-  margin-top: -12px;
-  border-radius: 5px;
-  background: linear-gradient(
-    var(--gold-shade),
-    var(--gold) 30%,
-    #fff1c4 45%,
-    var(--gold) 60%,
-    var(--gold-shade)
-  );
+  margin-top: -15px;
+  border-radius: 3px;
+  background: linear-gradient(#6f7276, #f4f5f6 28%, #a5a8ac 48%, #ffffff 66%, #7d8084);
+  box-shadow: 0 0 0 1px var(--ink);
 }
 
 .position-slider::-moz-range-thumb {
   width: 14px;
   height: 30px;
   border: none;
-  border-radius: 5px;
-  background: linear-gradient(
-    var(--gold-shade),
-    var(--gold) 30%,
-    #fff1c4 45%,
-    var(--gold) 60%,
-    var(--gold-shade)
-  );
+  border-radius: 3px;
+  background: linear-gradient(#6f7276, #f4f5f6 28%, #a5a8ac 48%, #ffffff 66%, #7d8084);
+  box-shadow: 0 0 0 1px var(--ink);
 }
 
 .remove-btn {
   min-height: 44px;
   padding: 0 4px;
   background: none;
-  color: var(--ivory-muted);
+  color: var(--ink-muted);
   text-decoration: underline;
   text-underline-offset: 3px;
 }
@@ -310,10 +300,15 @@ button {
   grid-template-rows: minmax(0, 1fr) auto;
 }
 
+/* The camera gets the whole phone screen */
+.try-on .site-header {
+  display: none;
+}
+
 .camera-container {
   position: relative;
   overflow: hidden;
-  background: #081814;
+  background: var(--surface);
   container-type: size;
 }
 
@@ -340,6 +335,10 @@ button {
   pointer-events: none;
 }
 
+.stage-layer.is-hidden {
+  visibility: hidden;
+}
+
 .close-btn {
   position: absolute;
   top: max(12px, env(safe-area-inset-top));
@@ -348,8 +347,9 @@ button {
   height: 48px;
   display: grid;
   place-items: center;
-  border-radius: 50%;
-  background: rgb(15 42 36 / 0.8);
+  border: 1px solid var(--ink);
+  border-radius: var(--radius);
+  background: var(--page);
 }
 
 .stage-message {
@@ -362,7 +362,7 @@ button {
   justify-content: center;
   gap: 24px;
   text-align: center;
-  background: rgb(8 24 20 / 0.78);
+  background: rgb(255 255 255 / 0.9);
 }
 
 .stage-message p {
@@ -378,23 +378,23 @@ button {
   width: max-content;
   max-width: calc(100% - 32px);
   padding: 8px 18px;
-  border-radius: 20px;
-  background: rgb(15 42 36 / 0.88);
+  border: 1px solid var(--ink);
+  border-radius: var(--radius);
+  background: var(--page);
   text-align: center;
 }
 
 .stage-hint:empty {
-  padding: 0;
+  display: none;
 }
 
-/* A gold band turning around its own axis */
+/* A silver band turning around its own axis */
 .ring-spinner {
   width: 64px;
   height: 64px;
   border-radius: 50%;
-  border: 7px solid var(--gold);
-  border-left-color: var(--gold-shade);
-  border-right-color: #fff1c4;
+  background: conic-gradient(#6f7276, #f4f5f6, #a5a8ac, #ffffff, #7d8084, #d9dbde, #6f7276);
+  mask: radial-gradient(closest-side, transparent 76%, #000 78%);
   animation: turn 1.8s linear infinite;
 }
 
@@ -418,7 +418,7 @@ button {
   display: flex;
   align-items: center;
   gap: 12px;
-  color: var(--ivory-muted);
+  color: var(--ink-muted);
 }
 
 .loading-step::before {
@@ -426,17 +426,17 @@ button {
   width: 14px;
   height: 14px;
   border-radius: 50%;
-  border: 2px solid var(--ivory-muted);
+  border: 2px solid var(--ink-muted);
   animation: pulse 1.2s ease-in-out infinite alternate;
 }
 
 .loading-step.is-done {
-  color: var(--ivory);
+  color: var(--ink);
 }
 
 .loading-step.is-done::before {
-  border-color: var(--gold);
-  background: var(--gold);
+  border-color: var(--ink);
+  background: var(--ink);
   animation: none;
 }
 
@@ -475,19 +475,17 @@ button {
   align-items: center;
   justify-content: center;
   gap: 2px;
-  border-radius: 14px;
-  background: var(--velvet-raised);
-  color: var(--ivory-muted);
+  border: 1px solid var(--ink);
+  border-radius: var(--radius);
+  background: var(--page);
+  color: var(--ink);
   font-size: 0.8125rem;
   line-height: 1.3;
 }
 
 .tool-btn[aria-pressed='true'] {
-  color: var(--ivory);
-}
-
-.tool-btn[aria-pressed='true'] .icon {
-  color: var(--gold);
+  background: var(--ink);
+  color: var(--page);
 }
 
 .tool-btn:disabled {
@@ -530,11 +528,16 @@ button {
 
 @media (min-width: 900px) {
   .try-on {
-    padding: 24px 0 24px 24px;
+    grid-template-rows: var(--header-height) minmax(0, 1fr);
+  }
+
+  .try-on .site-header {
+    display: flex;
+    grid-column: 1 / -1;
   }
 
   .camera-container {
-    border-radius: 20px;
+    border-radius: 0;
   }
 
   .controls {
@@ -571,15 +574,16 @@ button {
 
 @media (hover: hover) {
   .primary-btn:hover {
-    background: #f1cd78;
+    background: var(--page);
+    color: var(--ink);
   }
 
-  .tool-btn:hover:not(:disabled) {
-    background: var(--velvet-line);
+  .tool-btn:hover:not(:disabled, [aria-pressed='true']) {
+    background: var(--surface);
   }
 
   .finger:hover .finger-label {
-    color: var(--ivory);
+    color: var(--ink);
   }
 }
 

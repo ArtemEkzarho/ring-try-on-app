@@ -6,8 +6,9 @@ import * as THREE from 'three'
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import ringModelUrl from './assets/ring.glb?url'
+import type { HandStore } from './handStore'
 import type { Finger, RingPlacement } from './ringPlacement'
-import { getRingTransform, type Landmark } from './ringTransform'
+import { getRingTransform } from './ringTransform'
 
 // Geometry of ring.glb: the finger hole runs along X and is off-centre
 const MODEL_HOLE_AXIS = new THREE.Vector3(1, 0, 0)
@@ -18,22 +19,23 @@ const MODEL_HOLE_DIAMETER = 20
 const FINGER_RADIUS = 9.5
 const FINGER_LENGTH = 40
 
-// Smoothing factor (lower = smoother but more lag)
-const SMOOTHING = 0.3
+// Share of the distance left after each frame when a ring moves to a new place on the finger
+const PLACEMENT_EASING = 0.75
+const NO_ROTATION = new THREE.Quaternion()
 
 // Clone and enhance model with PBR materials
-function createGoldModel(model: THREE.Object3D) {
+function createSilverModel(model: THREE.Object3D) {
   const clonedScene = model.clone()
-  const gold = new THREE.MeshStandardMaterial({
-    metalness: 0.95,
-    roughness: 0.15,
-    color: new THREE.Color(0xffd700),
-    envMapIntensity: 1.5,
+  const silver = new THREE.MeshStandardMaterial({
+    metalness: 1,
+    roughness: 0.16,
+    color: new THREE.Color(0xe4e5e8),
+    envMapIntensity: 2,
   })
 
   clonedScene.traverse((child) => {
     if (child instanceof THREE.Mesh) {
-      child.material = gold
+      child.material = silver
       child.castShadow = true
       child.receiveShadow = true
     }
@@ -51,72 +53,72 @@ const WARM_UP_FRAMES = 3
  * briefly blocks the page, so it has to happen before the ring is reported as ready.
  */
 function WarmUp({ model, onDone }: { model: THREE.Object3D; onDone: () => void }) {
-  const goldModel = useMemo(() => createGoldModel(model), [model])
+  const silverModel = useMemo(() => createSilverModel(model), [model])
   const frameRef = useRef(0)
 
-  useFrame(() => {
+  useFrame(({ invalidate }) => {
     frameRef.current++
+    invalidate()
     if (frameRef.current === WARM_UP_FRAMES + 1) onDone()
   })
 
   return (
     <group scale={0.0001}>
-      <primitive object={goldModel} />
+      <primitive object={silverModel} />
     </group>
   )
 }
 
 interface RingModelProps {
   model: THREE.Object3D
-  /** The hand to put the ring on; nothing is drawn without one */
-  landmarks?: Landmark[]
+  handStore: HandStore
   finger: Finger
   position: number
 }
 
-function RingModel({ model, landmarks, finger, position }: RingModelProps) {
+function RingModel({ model, handStore, finger, position }: RingModelProps) {
   const groupRef = useRef<THREE.Group>(null)
-  const targetRef = useRef<{
-    position: THREE.Vector3
-    quaternion: THREE.Quaternion
-    scale: number
-  } | null>(null)
-  const isPlacedRef = useRef(false)
+  // The place the ring was last drawn for, and what is left of the way from there
+  const placedAtRef = useRef<number | null>(null)
+  const offsetRef = useRef({ position: new THREE.Vector3(), rotation: new THREE.Quaternion() })
   const viewport = useThree((state) => state.viewport)
+  const invalidate = useThree((state) => state.invalidate)
+  const silverModel = useMemo(() => createSilverModel(model), [model])
 
-  const goldModel = useMemo(() => createGoldModel(model), [model])
-
-  useEffect(() => {
-    if (!landmarks) {
-      targetRef.current = null
-      return
-    }
-    const ring = getRingTransform(landmarks, viewport, { finger, position })
-    targetRef.current = {
-      position: ring.position,
-      quaternion: new THREE.Quaternion().setFromUnitVectors(MODEL_HOLE_AXIS, ring.direction),
-      scale: ring.fingerWidth / MODEL_HOLE_DIAMETER,
-    }
-  }, [landmarks, viewport, finger, position])
+  useEffect(() => invalidate(), [invalidate, position, viewport])
 
   useFrame(() => {
     const group = groupRef.current
-    const target = targetRef.current
     if (!group) return
 
-    group.visible = target !== null
-    if (!target) {
-      isPlacedRef.current = false
+    const landmarks = handStore.get()
+    group.visible = landmarks !== null
+    if (!landmarks) {
+      placedAtRef.current = null
       return
     }
 
-    // Jump straight onto the finger the first time, then follow it smoothly
-    const alpha = isPlacedRef.current ? SMOOTHING : 1
-    isPlacedRef.current = true
+    const ring = getRingTransform(landmarks, viewport, { finger, position })
+    const rotation = new THREE.Quaternion().setFromUnitVectors(MODEL_HOLE_AXIS, ring.direction)
+    const offset = offsetRef.current
 
-    group.position.lerp(target.position, alpha)
-    group.quaternion.slerp(target.quaternion, alpha)
-    group.scale.setScalar(THREE.MathUtils.lerp(group.scale.x, target.scale, alpha))
+    if (placedAtRef.current === null) {
+      offset.position.set(0, 0, 0)
+      offset.rotation.identity()
+    } else if (placedAtRef.current !== position) {
+      offset.position.subVectors(group.position, ring.position)
+      offset.rotation.copy(group.quaternion).multiply(rotation.clone().invert())
+    }
+    placedAtRef.current = position
+
+    // Only a change of place is eased; the hand itself is followed directly
+    offset.position.multiplyScalar(PLACEMENT_EASING)
+    offset.rotation.slerp(NO_ROTATION, 1 - PLACEMENT_EASING)
+    if (offset.position.length() > ring.fingerWidth * 0.01) invalidate()
+
+    group.position.addVectors(ring.position, offset.position)
+    group.quaternion.multiplyQuaternions(offset.rotation, rotation)
+    group.scale.setScalar(ring.fingerWidth / MODEL_HOLE_DIAMETER)
   })
 
   return (
@@ -126,24 +128,28 @@ function RingModel({ model, landmarks, finger, position }: RingModelProps) {
         <cylinderGeometry args={[FINGER_RADIUS, FINGER_RADIUS, FINGER_LENGTH, 48]} />
         <meshBasicMaterial colorWrite={false} />
       </mesh>
-      <primitive object={goldModel} />
+      <primitive object={silverModel} />
     </group>
   )
 }
 
 interface RingsProps {
-  landmarks?: Landmark[]
+  handStore: HandStore
   rings: RingPlacement[]
   /** Called once the rings can be drawn without a delay */
   onReady: () => void
 }
 
-function Rings({ landmarks, rings, onReady }: RingsProps) {
+function Rings({ handStore, rings, onReady }: RingsProps) {
+  const invalidate = useThree((state) => state.invalidate)
   const gltf = useLoader(GLTFLoader, ringModelUrl, (loader) => {
     loader.setMeshoptDecoder(MeshoptDecoder)
   })
 
   const [isWarm, setIsWarm] = useState(false)
+
+  // Draw once per detected frame and leave the GPU to the hand detection in between
+  useEffect(() => handStore.subscribe(() => invalidate()), [handStore, invalidate])
 
   const handleWarm = () => {
     setIsWarm(true)
@@ -153,7 +159,7 @@ function Rings({ landmarks, rings, onReady }: RingsProps) {
   if (!isWarm) return <WarmUp model={gltf.scene} onDone={handleWarm} />
 
   return rings.map((ring) => (
-    <RingModel key={ring.finger} model={gltf.scene} landmarks={landmarks} {...ring} />
+    <RingModel key={ring.finger} model={gltf.scene} handStore={handStore} {...ring} />
   ))
 }
 
@@ -162,6 +168,7 @@ export function RingRenderer({ className, ...rings }: RingsProps & { className?:
     <div className={className}>
       <Canvas
         shadows
+        frameloop="demand"
         orthographic
         camera={{
           position: [0, 0, 20],
@@ -201,7 +208,7 @@ export function RingRenderer({ className, ...rings }: RingsProps & { className?:
 
         {/* Point lights for sparkle effect on metal */}
         <pointLight position={[2, 3, 2]} intensity={0.8} color="#ffffff" />
-        <pointLight position={[-2, -1, 2]} intensity={0.4} color="#ffd700" />
+        <pointLight position={[-2, -1, 2]} intensity={0.4} color="#ffffff" />
 
         {/* Hemisphere light for natural ambient */}
         <hemisphereLight color="#ffffff" groundColor="#888888" intensity={0.6} />

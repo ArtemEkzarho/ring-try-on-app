@@ -1,16 +1,28 @@
-import type { NormalizedLandmark } from '@mediapipe/tasks-vision'
-import { useEffect, useRef, useState } from 'react'
-import { drawHands } from './drawHands'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { drawHand } from './drawHand'
 import type { DetectionRequest, DetectionResponse } from './handDetection.worker'
+import { createHandStore } from './handStore'
+import { smoothLandmarks } from './smoothLandmarks'
 
 type DetectionStatus = 'loading' | 'ready' | 'error'
+
+/** Shows a processed video frame on the canvas. */
+const drawFrame = (canvas: HTMLCanvasElement, frame: ImageBitmap) => {
+  if (canvas.width !== frame.width || canvas.height !== frame.height) {
+    canvas.width = frame.width
+    canvas.height = frame.height
+  }
+  canvas.getContext('2d')?.drawImage(frame, 0, 0)
+}
 
 export const useHandDetection = (
   videoRef: React.RefObject<HTMLVideoElement | null>,
   isEnabled: boolean
 ) => {
-  const canvasRef = useRef<HTMLCanvasElement>(null)
-  const [handLandmarks, setHandLandmarks] = useState<NormalizedLandmark[][]>([])
+  const frameCanvasRef = useRef<HTMLCanvasElement>(null)
+  const pointsCanvasRef = useRef<HTMLCanvasElement>(null)
+  const [handStore] = useState(createHandStore)
+  const isHandVisible = useSyncExternalStore(handStore.subscribe, () => handStore.get() !== null)
   const [status, setStatus] = useState<DetectionStatus>('loading')
   const [attempt, setAttempt] = useState(0)
 
@@ -28,7 +40,7 @@ export const useHandDetection = (
       isStopped = true
       cancelAnimationFrame(animationFrame)
       worker.terminate()
-      setHandLandmarks([])
+      handStore.set(null)
       setStatus('error')
     }
 
@@ -57,7 +69,10 @@ export const useHandDetection = (
     }
 
     worker.onmessage = ({ data }: MessageEvent<DetectionResponse>) => {
-      if (isStopped) return
+      if (isStopped) {
+        if (data.type === 'result') data.frame.close()
+        return
+      }
       if (data.type === 'error') {
         fail()
         return
@@ -65,10 +80,14 @@ export const useHandDetection = (
       if (data.type === 'result') {
         // The first detection is by far the slowest, so loading ends only after it
         setStatus('ready')
-        setHandLandmarks(data.hands)
-        if (canvasRef.current) drawHands(canvasRef.current, data.hands)
+        // The live video is already ahead of this result. Showing the frame it was made from
+        // keeps the ring on the finger however fast the hand moves.
+        if (frameCanvasRef.current) drawFrame(frameCanvasRef.current, data.frame)
+        data.frame.close()
+        handStore.set(data.hand && smoothLandmarks(handStore.get(), data.hand))
+        if (pointsCanvasRef.current) drawHand(pointsCanvasRef.current, handStore.get())
       }
-      animationFrame = requestAnimationFrame(sendNextFrame)
+      sendNextFrame()
     }
     worker.onerror = fail
 
@@ -76,15 +95,17 @@ export const useHandDetection = (
       isStopped = true
       cancelAnimationFrame(animationFrame)
       worker.terminate()
-      setHandLandmarks([])
+      handStore.set(null)
       setStatus('loading')
     }
-  }, [isEnabled, videoRef, attempt])
+  }, [isEnabled, videoRef, attempt, handStore])
 
   return {
-    canvasRef,
+    frameCanvasRef,
+    pointsCanvasRef,
     status,
-    handLandmarks,
+    handStore,
+    isHandVisible,
     retry: () => setAttempt((current) => current + 1),
   }
 }
