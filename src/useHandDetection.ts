@@ -3,10 +3,14 @@ import { drawHand } from './drawHand'
 import type { DetectionRequest, DetectionResponse } from './handDetection.worker'
 import { createHandStore } from './handStore'
 import type { Hand } from './jewelryTransform'
+import { mixLight, NEUTRAL_LIGHT, type Light } from './light'
 import { smoothLandmarks } from './smoothLandmarks'
 
 // Frames it takes to change the mind about which hand it is
 const MAX_VOTES = 10
+
+// Share of the way to the measured light covered with each frame, so it never jumps
+const LIGHT_EASING = 0.08
 
 type DetectionStatus = 'loading' | 'ready' | 'error'
 
@@ -40,6 +44,7 @@ export const useHandDetection = (
     let animationFrame = 0
     let lastVideoTime = -1
     let leftVotes = 0
+    let measuredLight: Light | null = null
 
     const steadyHand = (previous: Hand | null, next: Hand): Hand => {
       // Left and right get mixed up in single frames, which would turn a bracelet around
@@ -99,6 +104,14 @@ export const useHandDetection = (
         // keeps the ring on the finger however fast the hand moves.
         if (frameCanvasRef.current) drawFrame(frameCanvasRef.current, data.frame)
         data.frame.close()
+        if (data.light) {
+          // The first measurement is used at once, there is nothing on the hand yet
+          if (!measuredLight) handStore.setLight(data.light)
+          measuredLight = data.light
+        }
+        if (measuredLight) {
+          handStore.setLight(mixLight(handStore.getLight(), measuredLight, LIGHT_EASING))
+        }
         handStore.set(data.hand && steadyHand(handStore.get(), data.hand))
         if (pointsCanvasRef.current) {
           drawHand(pointsCanvasRef.current, handStore.get()?.landmarks ?? null)
@@ -113,6 +126,7 @@ export const useHandDetection = (
       cancelAnimationFrame(animationFrame)
       worker.terminate()
       handStore.set(null)
+      handStore.setLight(NEUTRAL_LIGHT)
       setStatus('loading')
     }
   }, [isEnabled, videoRef, attempt, handStore])

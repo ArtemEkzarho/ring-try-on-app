@@ -2,6 +2,7 @@ import { HandLandmarker } from '@mediapipe/tasks-vision'
 import wasmLoaderPath from '@mediapipe/tasks-vision/vision_wasm_module_internal.js?url'
 import wasmBinaryPath from '@mediapipe/tasks-vision/vision_wasm_module_internal.wasm?url'
 import type { Hand } from './jewelryTransform'
+import { measureLight, type Light } from './light'
 
 // Detection waits for the GPU, which would freeze the page if it ran on the main thread
 
@@ -9,7 +10,8 @@ export type DetectionRequest = { frame: ImageBitmap; timestamp: number }
 export type DetectionResponse =
   | { type: 'ready' }
   // The frame comes back with its result, so both can be shown together
-  | { type: 'result'; hand: Hand | null; frame: ImageBitmap }
+  // The light is measured only once in a while
+  | { type: 'result'; hand: Hand | null; light: Light | null; frame: ImageBitmap }
   | { type: 'error' }
 
 const MODEL_URL =
@@ -31,6 +33,21 @@ const createHandLandmarker = (delegate: 'GPU' | 'CPU') =>
     }
   )
 
+// The light changes slowly, and reading pixels makes the GPU wait
+const LIGHT_INTERVAL_MS = 500
+// Older Safari versions don't have it; the light just stays neutral there
+const lightContext =
+  typeof OffscreenCanvas === 'undefined' ? null : new OffscreenCanvas(32, 18).getContext('2d')
+let lastLightTime = -Infinity
+
+const updateLight = (frame: ImageBitmap, hand: Hand | null, timestamp: number) => {
+  if (!lightContext || timestamp - lastLightTime < LIGHT_INTERVAL_MS) return null
+  lastLightTime = timestamp
+  const { width, height } = lightContext.canvas
+  lightContext.drawImage(frame, 0, 0, width, height)
+  return measureLight(lightContext.getImageData(0, 0, width, height), hand?.landmarks ?? null)
+}
+
 const start = async () => {
   // Older Safari versions have no WebGL in workers
   const handLandmarker = await createHandLandmarker('GPU').catch(() => createHandLandmarker('CPU'))
@@ -41,7 +58,8 @@ const start = async () => {
       const hand = landmarks[0]
         ? { landmarks: landmarks[0], isLeft: handedness[0][0].categoryName === 'Left' }
         : null
-      respond({ type: 'result', hand, frame }, [frame])
+      const light = updateLight(frame, hand, timestamp)
+      respond({ type: 'result', hand, light, frame }, [frame])
     } catch (err) {
       console.error('Hand detection error:', err)
       frame.close()

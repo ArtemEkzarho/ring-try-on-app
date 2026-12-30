@@ -8,8 +8,8 @@ import braceletModelUrl from './assets/bracelet.glb?url'
 import ringModelUrl from './assets/ring.glb?url'
 import type { HandStore } from './handStore'
 import { getJewelryTransform } from './jewelryTransform'
-import type { Placement } from './placement'
-import type { Metal } from './settings'
+import { NEUTRAL_LIGHT, type Light } from './light'
+import type { Metal, Placement } from './placement'
 
 interface Model {
   url: string
@@ -50,7 +50,13 @@ const NO_ROTATION = new THREE.Quaternion()
 const METAL_COLORS: Record<Metal, number> = {
   silver: 0xe4e5e8,
   gold: 0xffcb76,
+  rose: 0xfcc0aa,
 }
+
+const EXPOSURE = 1.2
+// Metal reflects more than the room the camera sees, so it follows the brightness only partly
+const BRIGHTNESS_INFLUENCE = 0.65
+const BRIGHTNESS_RANGE = { min: 0.2, max: 1.15 }
 
 // Clone and enhance model with PBR materials
 function createMetalModel(scene: THREE.Object3D, { center }: Model, metal: Metal) {
@@ -73,6 +79,27 @@ function createMetalModel(scene: THREE.Object3D, { center }: Model, metal: Metal
   clonedScene.position.copy(center).negate()
   return clonedScene
 }
+
+const tintedColor = new THREE.Color()
+
+/** Colors the metal as it looks in the light of the room. */
+function lightMetalModel(metalModel: THREE.Object3D, metal: Metal, { tint }: Light) {
+  tintedColor.set(METAL_COLORS[metal])
+  tintedColor.r *= tint[0]
+  tintedColor.g *= tint[1]
+  tintedColor.b *= tint[2]
+  metalModel.traverse((child) => {
+    if (child instanceof THREE.Mesh) child.material.color.copy(tintedColor)
+  })
+}
+
+const getExposure = ({ brightness }: Light) =>
+  EXPOSURE *
+  THREE.MathUtils.clamp(
+    (brightness / NEUTRAL_LIGHT.brightness) ** BRIGHTNESS_INFLUENCE,
+    BRIGHTNESS_RANGE.min,
+    BRIGHTNESS_RANGE.max
+  )
 
 // Enough frames for the environment and shadows to have been used at least once
 const WARM_UP_FRAMES = 3
@@ -108,16 +135,16 @@ interface PieceProps {
   model: Model
   handStore: HandStore
   placement: Placement
-  metal: Metal
 }
 
-function Piece({ scene, model, handStore, placement, metal }: PieceProps) {
+function Piece({ scene, model, handStore, placement }: PieceProps) {
   const groupRef = useRef<THREE.Group>(null)
   // The place the ring was last drawn for, and what is left of the way from there
   const drawnPlacementRef = useRef<Placement | null>(null)
   const offsetRef = useRef({ position: new THREE.Vector3(), rotation: new THREE.Quaternion() })
   const viewport = useThree((state) => state.viewport)
   const invalidate = useThree((state) => state.invalidate)
+  const { metal } = placement
   const metalModel = useMemo(() => createMetalModel(scene, model, metal), [scene, model, metal])
 
   useEffect(() => invalidate(), [invalidate, placement, metalModel, viewport])
@@ -132,6 +159,8 @@ function Piece({ scene, model, handStore, placement, metal }: PieceProps) {
       drawnPlacementRef.current = null
       return
     }
+
+    lightMetalModel(metalModel, metal, handStore.getLight())
 
     const target = getJewelryTransform(hand, viewport, placement)
     const offset = offsetRef.current
@@ -178,12 +207,11 @@ function Piece({ scene, model, handStore, placement, metal }: PieceProps) {
 interface JewelryProps {
   handStore: HandStore
   placements: Placement[]
-  metal: Metal
   /** Called once everything can be drawn without a delay */
   onReady: () => void
 }
 
-function Jewelry({ handStore, placements, metal, onReady }: JewelryProps) {
+function Jewelry({ handStore, placements, onReady }: JewelryProps) {
   const invalidate = useThree((state) => state.invalidate)
   const [ring, bracelet] = useLoader(
     GLTFLoader,
@@ -197,6 +225,10 @@ function Jewelry({ handStore, placements, metal, onReady }: JewelryProps) {
 
   // Draw once per detected frame and leave the GPU to the hand detection in between
   useEffect(() => handStore.subscribe(() => invalidate()), [handStore, invalidate])
+
+  useFrame(({ gl }) => {
+    gl.toneMappingExposure = getExposure(handStore.getLight())
+  })
 
   const handleWarm = () => {
     setIsWarm(true)
@@ -212,7 +244,6 @@ function Jewelry({ handStore, placements, metal, onReady }: JewelryProps) {
       model={placement.spot === 'wrist' ? BRACELET : RING}
       handStore={handStore}
       placement={placement}
-      metal={metal}
     />
   ))
 }
@@ -237,7 +268,7 @@ export function JewelryRenderer({ className, ...jewelry }: JewelryProps & { clas
           antialias: true,
           alpha: true,
           toneMapping: THREE.ACESFilmicToneMapping,
-          toneMappingExposure: 1.2,
+          toneMappingExposure: EXPOSURE,
           outputColorSpace: THREE.SRGBColorSpace,
         }}
         dpr={[1, 2]}

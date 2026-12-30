@@ -1,3 +1,5 @@
+import '@fontsource/rubik/cyrillic-400.css'
+import '@fontsource/rubik/cyrillic-500.css'
 import '@fontsource/rubik/latin-400.css'
 import '@fontsource/rubik/latin-500.css'
 import { StrictMode } from 'react'

@@ -2,6 +2,7 @@ import {
   lazy,
   Suspense,
   useCallback,
+  useEffect,
   useState,
   type CSSProperties,
   type SyntheticEvent,
@@ -10,7 +11,8 @@ import { ErrorBoundary } from './ErrorBoundary'
 import { Icon } from './Icon'
 import { JewelryFitting } from './JewelryFitting'
 import { LoadingSteps } from './LoadingSteps'
-import { MetalPicker } from './MetalPicker'
+import { SiteHeader } from './SiteHeader'
+import { TEXTS, TextsContext } from './texts'
 import { useCamera } from './useCamera'
 import { useHandDetection } from './useHandDetection'
 import { useSettings } from './useSettings'
@@ -22,7 +24,8 @@ const JewelryRenderer = lazy(() =>
 
 function App() {
   const [settings, updateSettings] = useSettings()
-  const { metal, placements, isJewelryVisible, arePointsVisible, camera } = settings
+  const { language, placements, isJewelryVisible, arePointsVisible, camera } = settings
+  const texts = TEXTS[language]
   const {
     videoRef,
     status: cameraStatus,
@@ -61,33 +64,37 @@ function App() {
     startCamera(nextCamera)
   }
 
-  const metalPicker = <MetalPicker metal={metal} onChange={(metal) => updateSettings({ metal })} />
+  useEffect(() => {
+    document.documentElement.lang = language
+    document.title = texts.title
+  }, [language, texts])
+
+  const header = (
+    <SiteHeader language={language} onLanguageChange={(language) => updateSettings({ language })} />
+  )
 
   if (cameraStatus === 'off') {
     return (
-      <>
-        <header className="site-header">Ring Try-On</header>
-        <main className={`start-screen metal-${metal}`}>
+      <TextsContext value={texts}>
+        {header}
+        <main className="start-screen">
           <div className="start-intro">
-            <h1 className="start-title">Try jewelry on your own hand</h1>
-            <p className="start-text">Pick fingers for rings or the wrist for a bracelet.</p>
+            <h1 className="start-title">{texts.startTitle}</h1>
+            <p className="start-text">{texts.startText}</p>
           </div>
-          <div className="start-fitting">
-            {metalPicker}
-            <JewelryFitting
-              placements={placements}
-              onChange={(placements) => updateSettings({ placements })}
-              size="large"
-            />
-          </div>
+          <JewelryFitting
+            placements={placements}
+            onChange={(placements) => updateSettings({ placements })}
+            size="large"
+          />
           <div className="start-action">
             <button className="primary-btn" onClick={() => startCamera(camera)}>
-              Open camera
+              {texts.openCamera}
             </button>
-            <p className="start-note">Video is processed on your device and never uploaded.</p>
+            <p className="start-note">{texts.privacyNote}</p>
           </div>
         </main>
-      </>
+      </TextsContext>
     )
   }
 
@@ -95,11 +102,9 @@ function App() {
     if (cameraStatus === 'error') {
       return (
         <div className="stage-message" role="alert">
-          <p>
-            The camera didn’t open. Allow camera access in your browser settings, then try again.
-          </p>
+          <p>{texts.cameraError}</p>
           <button className="primary-btn" onClick={() => startCamera(camera)}>
-            Try again
+            {texts.tryAgain}
           </button>
         </div>
       )
@@ -107,9 +112,9 @@ function App() {
     if (detectionStatus === 'error') {
       return (
         <div className="stage-message" role="alert">
-          <p>Hand tracking didn’t load. Check your connection, then try again.</p>
+          <p>{texts.trackingError}</p>
           <button className="primary-btn" onClick={retryDetection}>
-            Try again
+            {texts.tryAgain}
           </button>
         </div>
       )
@@ -117,9 +122,9 @@ function App() {
     if (jewelryStatus === 'error') {
       return (
         <div className="stage-message" role="alert">
-          <p>The jewelry didn’t load. Check your connection, then reload the page.</p>
+          <p>{texts.jewelryError}</p>
           <button className="primary-btn" onClick={() => window.location.reload()}>
-            Reload page
+            {texts.reloadPage}
           </button>
         </div>
       )
@@ -128,114 +133,110 @@ function App() {
       return (
         <LoadingSteps
           steps={[
-            { label: 'Camera', isDone: isCameraOn },
-            { label: 'Jewelry', isDone: jewelryStatus === 'ready' },
-            { label: 'Hand tracking', isDone: detectionStatus === 'ready' },
+            { label: texts.camera, isDone: isCameraOn },
+            { label: texts.jewelry, isDone: jewelryStatus === 'ready' },
+            { label: texts.handTracking, isDone: detectionStatus === 'ready' },
           ]}
         />
       )
     }
     return (
       <p className="stage-hint" role="status">
-        {isHandVisible
-          ? ''
-          : isBraceletOn
-            ? 'Show your hand and wrist to the camera'
-            : 'Show your hand to the camera'}
+        {isHandVisible ? '' : isBraceletOn ? texts.showHandAndWrist : texts.showHand}
       </p>
     )
   }
 
   return (
-    <main className={`try-on metal-${metal}`}>
-      <header className="site-header">Ring Try-On</header>
-      <div className="camera-container">
-        <div
-          className={facingMode === 'user' ? 'video-stage is-mirrored' : 'video-stage'}
-          style={
-            { '--video-aspect': videoDimensions.width / videoDimensions.height } as CSSProperties
-          }
-        >
-          {isCameraOn && (
-            <>
-              <video
-                ref={videoRef}
-                autoPlay
-                playsInline
-                muted
-                className="stage-layer"
-                onLoadedMetadata={updateVideoDimensions}
-                onResize={updateVideoDimensions}
-              />
-              <canvas ref={frameCanvasRef} className="stage-layer" />
-            </>
-          )}
-          {arePointsVisible && (
-            <canvas
-              ref={pointsCanvasRef}
-              width={videoDimensions.width}
-              height={videoDimensions.height}
-              className="stage-layer"
-            />
-          )}
-          {/* Loads even if it starts hidden, so showing it later is instant */}
-          {(isJewelryVisible || jewelryStatus === 'loading') && (
-            <ErrorBoundary onError={handleJewelryError}>
-              <Suspense fallback={null}>
-                <JewelryRenderer
-                  className={
-                    isCameraOn && isJewelryVisible ? 'stage-layer' : 'stage-layer is-hidden'
-                  }
-                  handStore={handStore}
-                  placements={placements}
-                  metal={metal}
-                  onReady={handleJewelryReady}
+    <TextsContext value={texts}>
+      <main className="try-on">
+        {header}
+        <div className="camera-container">
+          <div
+            className={facingMode === 'user' ? 'video-stage is-mirrored' : 'video-stage'}
+            style={
+              { '--video-aspect': videoDimensions.width / videoDimensions.height } as CSSProperties
+            }
+          >
+            {isCameraOn && (
+              <>
+                <video
+                  ref={videoRef}
+                  autoPlay
+                  playsInline
+                  muted
+                  className="stage-layer"
+                  onLoadedMetadata={updateVideoDimensions}
+                  onResize={updateVideoDimensions}
                 />
-              </Suspense>
-            </ErrorBoundary>
-          )}
+                <canvas ref={frameCanvasRef} className="stage-layer" />
+              </>
+            )}
+            {arePointsVisible && (
+              <canvas
+                ref={pointsCanvasRef}
+                width={videoDimensions.width}
+                height={videoDimensions.height}
+                className="stage-layer"
+              />
+            )}
+            {/* Loads even if it starts hidden, so showing it later is instant */}
+            {(isJewelryVisible || jewelryStatus === 'loading') && (
+              <ErrorBoundary onError={handleJewelryError}>
+                <Suspense fallback={null}>
+                  <JewelryRenderer
+                    className={
+                      isCameraOn && isJewelryVisible ? 'stage-layer' : 'stage-layer is-hidden'
+                    }
+                    handStore={handStore}
+                    placements={placements}
+                    onReady={handleJewelryReady}
+                  />
+                </Suspense>
+              </ErrorBoundary>
+            )}
+          </div>
+          {renderMessage()}
+          <button className="close-btn" onClick={stopCamera} aria-label={texts.closeCamera}>
+            <Icon name="close" />
+          </button>
         </div>
-        {renderMessage()}
-        {metalPicker}
-        <button className="close-btn" onClick={stopCamera} aria-label="Close camera">
-          <Icon name="close" />
-        </button>
-      </div>
 
-      <div className="controls">
-        <JewelryFitting
-          placements={placements}
-          onChange={(placements) => updateSettings({ placements })}
-          size="compact"
-        />
-        <div className="tools">
-          <button
-            className="tool-btn"
-            aria-pressed={isJewelryVisible}
-            // Hiding the jewelry unmounts it, so let it finish loading first
-            disabled={jewelryStatus !== 'ready'}
-            onClick={() => updateSettings({ isJewelryVisible: !isJewelryVisible })}
-          >
-            <Icon name="ring" />
-            Show jewelry
-          </button>
-          <button
-            className="tool-btn"
-            aria-pressed={arePointsVisible}
-            onClick={() => updateSettings({ arePointsVisible: !arePointsVisible })}
-          >
-            <Icon name="points" />
-            Hand points
-          </button>
-          {canSwitch && (
-            <button className="tool-btn" disabled={!isCameraOn} onClick={switchCamera}>
-              <Icon name="flip" />
-              Flip camera
+        <div className="controls">
+          <JewelryFitting
+            placements={placements}
+            onChange={(placements) => updateSettings({ placements })}
+            size="compact"
+          />
+          <div className="tools">
+            <button
+              className="tool-btn"
+              aria-pressed={isJewelryVisible}
+              // Hiding the jewelry unmounts it, so let it finish loading first
+              disabled={jewelryStatus !== 'ready'}
+              onClick={() => updateSettings({ isJewelryVisible: !isJewelryVisible })}
+            >
+              <Icon name="ring" />
+              {texts.showJewelry}
             </button>
-          )}
+            <button
+              className="tool-btn"
+              aria-pressed={arePointsVisible}
+              onClick={() => updateSettings({ arePointsVisible: !arePointsVisible })}
+            >
+              <Icon name="points" />
+              {texts.handPoints}
+            </button>
+            {canSwitch && (
+              <button className="tool-btn" disabled={!isCameraOn} onClick={switchCamera}>
+                <Icon name="flip" />
+                {texts.flipCamera}
+              </button>
+            )}
+          </div>
         </div>
-      </div>
-    </main>
+      </main>
+    </TextsContext>
   )
 }
 

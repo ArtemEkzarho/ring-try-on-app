@@ -1,30 +1,32 @@
-import type { Metal } from './settings'
-
-const METALS: Array<{ id: Metal; label: string }> = [
-  { id: 'silver', label: 'Silver' },
-  { id: 'gold', label: 'Gold' },
-]
+import { METALS, type Metal } from './placement'
+import { useTexts } from './texts'
 
 interface MetalPickerProps {
+  /** What the metal is chosen for, read out by screen readers */
+  pieceName: string
   metal: Metal
   onChange: (metal: Metal) => void
 }
 
-export function MetalPicker({ metal, onChange }: MetalPickerProps) {
+export function MetalPicker({ pieceName, metal, onChange }: MetalPickerProps) {
+  const texts = useTexts()
+
   return (
     <fieldset className="metal-picker">
-      <legend className="visually-hidden">Metal</legend>
-      {METALS.map(({ id, label }) => (
-        <label key={id} className={`metal-option metal-${id}`}>
+      <legend className="visually-hidden">
+        {texts.metal}: {pieceName}
+      </legend>
+      {METALS.map((id) => (
+        <label key={id} className={`metal-option metal-${id}`} title={texts.metals[id]}>
           <input
             type="radio"
             name="metal"
             className="visually-hidden"
+            aria-label={texts.metals[id]}
             checked={id === metal}
             onChange={() => onChange(id)}
           />
           <span className="metal-swatch" />
-          <span className="metal-label">{label}</span>
         </label>
       ))}
     </fieldset>

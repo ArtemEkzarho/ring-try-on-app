@@ -6,8 +6,8 @@ const change = (settings: Partial<Settings>): Settings => ({ ...DEFAULT_SETTINGS
 describe('settings in the link', () => {
   it('starts with a silver ring when the link has no settings', () => {
     expect(readSettings('')).toEqual({
-      metal: 'silver',
-      placements: [{ spot: 'ring', position: 0.1, isFlipped: false }],
+      language: 'uk',
+      placements: [{ spot: 'ring', metal: 'silver', position: 0.1, isFlipped: false }],
       isJewelryVisible: true,
       arePointsVisible: false,
       camera: 'environment',
@@ -20,10 +20,10 @@ describe('settings in the link', () => {
 
   it('writes every setting in a readable form', () => {
     const settings = change({
-      metal: 'gold',
+      language: 'en',
       placements: [
-        { spot: 'index', position: 0.525, isFlipped: true },
-        { spot: 'wrist', position: 0, isFlipped: false },
+        { spot: 'index', metal: 'gold', position: 0.525, isFlipped: true },
+        { spot: 'wrist', metal: 'rose', position: 0, isFlipped: false },
       ],
       isJewelryVisible: false,
       arePointsVisible: true,
@@ -31,7 +31,7 @@ describe('settings in the link', () => {
     })
 
     const link =
-      '?wear=index-52.5-flipped_wrist-0&metal=gold&jewelry=hidden&points=shown&camera=front'
+      '?wear=index-52.5-flipped-gold_wrist-0-rose&jewelry=hidden&points=shown&camera=front&lang=en'
     expect(writeSettings('', settings)).toBe(link)
     expect(readSettings(link)).toEqual(settings)
   })
@@ -39,7 +39,9 @@ describe('settings in the link', () => {
   it('restores every slider position exactly', () => {
     for (let step = 0; step <= 200; step++) {
       const position = Number((step * 0.005).toFixed(3))
-      const settings = change({ placements: [{ spot: 'pinky', position, isFlipped: false }] })
+      const settings = change({
+        placements: [{ spot: 'pinky', metal: 'silver', position, isFlipped: false }],
+      })
       expect(readSettings(writeSettings('', settings))).toEqual(settings)
     }
   })
@@ -50,24 +52,33 @@ describe('settings in the link', () => {
   })
 
   it('removes a setting that is back to its default', () => {
-    expect(writeSettings('?metal=gold&points=shown', DEFAULT_SETTINGS)).toBe('')
+    expect(writeSettings('?lang=en&points=shown', DEFAULT_SETTINGS)).toBe('')
   })
 
   it('leaves parameters of others alone', () => {
-    expect(writeSettings('?utm_source=mail&metal=gold', DEFAULT_SETTINGS)).toBe('?utm_source=mail')
+    expect(writeSettings('?utm_source=mail&lang=en', DEFAULT_SETTINGS)).toBe('?utm_source=mail')
   })
 
   it('uses defaults in place of values it does not know', () => {
-    expect(readSettings('?wear=toe-10_nose&metal=wood&jewelry=1&points=&camera=side')).toEqual(
-      DEFAULT_SETTINGS
-    )
+    expect(
+      readSettings('?wear=toe-10_nose&metal=wood&jewelry=1&points=&camera=side&lang=fr')
+    ).toEqual(DEFAULT_SETTINGS)
+  })
+
+  it('opens links from when all pieces had the same metal', () => {
+    const { placements } = readSettings('?wear=ring-10_wrist-0-rose&metal=gold')
+    expect(placements.map(({ metal }) => metal)).toEqual(['gold', 'rose'])
+    expect(readSettings('?metal=gold').placements).toEqual([
+      { spot: 'ring', metal: 'gold', position: 0.1, isFlipped: false },
+    ])
+    expect(writeSettings('?metal=gold', readSettings('?metal=gold'))).toBe('?wear=ring-10-gold')
   })
 
   it('repairs broken pieces instead of dropping the whole link', () => {
     expect(readSettings('?wear=thumb-900_index-abc_middle_toe-5_thumb-20').placements).toEqual([
-      { spot: 'thumb', position: 1, isFlipped: false },
-      { spot: 'index', position: 0.1, isFlipped: false },
-      { spot: 'middle', position: 0.1, isFlipped: false },
+      { spot: 'thumb', metal: 'silver', position: 1, isFlipped: false },
+      { spot: 'index', metal: 'silver', position: 0.1, isFlipped: false },
+      { spot: 'middle', metal: 'silver', position: 0.1, isFlipped: false },
     ])
   })
 })

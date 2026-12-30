@@ -8,13 +8,19 @@ The settings are kept in the address, so a copied link opens the same look. Defa
 
 | Parameter | Values | Default |
 | --- | --- | --- |
-| `wear` | Pieces joined with `_`, each as `spot-position` or `spot-position-flipped`; `none` for no jewelry. Spots: `thumb`, `index`, `middle`, `ring`, `pinky` (rings), `wrist` (bracelet). Position: 0–100, starting from the palm. | `ring-10` |
-| `metal` | `silver`, `gold` | `silver` |
+| `wear` | Pieces joined with `_`, each as `spot-position` with optional `-flipped` and `-gold` or `-rose`; `none` for no jewelry. Spots: `thumb`, `index`, `middle`, `ring`, `pinky` (rings), `wrist` (bracelet). Position: 0–100, starting from the palm. | `ring-10` |
+| `lang` | `en` | Ukrainian |
 | `jewelry` | `hidden` | shown |
 | `points` | `shown` | hidden |
 | `camera` | `front` | back |
 
-Example: `/?wear=index-52.5-flipped_wrist-0&metal=gold`
+Example: `/?wear=index-52.5-flipped-gold_wrist-0-rose&lang=en`
+
+Older links with `metal=gold` still work: it applies to the pieces without a metal of their own.
+
+## Languages
+
+All texts are in `src/texts.ts`. TypeScript reports a text that is missing in one of the languages.
 
 ## Available Commands
 

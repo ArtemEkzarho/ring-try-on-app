@@ -6,8 +6,13 @@ export const SPOTS = ['thumb', 'index', 'middle', 'ring', 'pinky', 'wrist'] as c
 export type Spot = (typeof SPOTS)[number]
 export type Finger = Exclude<Spot, 'wrist'>
 
+export const METALS = ['silver', 'gold', 'rose'] as const
+
+export type Metal = (typeof METALS)[number]
+
 export interface Placement {
   spot: Spot
+  metal: Metal
   /**
    * Where the piece sits, starting from the palm: 1 = near the fingertip for a ring, well up the
    * arm for a bracelet
@@ -20,8 +25,9 @@ export interface Placement {
 // Close to the palm, where both rings and bracelets are usually worn
 const DEFAULT_POSITION = 0.1
 
-export const createPlacement = (spot: Spot): Placement => ({
+export const createPlacement = (spot: Spot, metal: Metal = 'silver'): Placement => ({
   spot,
+  metal,
   position: DEFAULT_POSITION,
   isFlipped: false,
 })
