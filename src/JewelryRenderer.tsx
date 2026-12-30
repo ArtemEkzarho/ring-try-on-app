@@ -9,6 +9,7 @@ import ringModelUrl from './assets/ring.glb?url'
 import type { HandStore } from './handStore'
 import { getJewelryTransform } from './jewelryTransform'
 import type { Placement } from './placement'
+import type { Metal } from './settings'
 
 interface Model {
   url: string
@@ -46,19 +47,24 @@ const OCCLUDER_THICKNESS = 0.95
 const PLACEMENT_EASING = 0.75
 const NO_ROTATION = new THREE.Quaternion()
 
+const METAL_COLORS: Record<Metal, number> = {
+  silver: 0xe4e5e8,
+  gold: 0xffcb76,
+}
+
 // Clone and enhance model with PBR materials
-function createSilverModel(scene: THREE.Object3D, { center }: Model) {
+function createMetalModel(scene: THREE.Object3D, { center }: Model, metal: Metal) {
   const clonedScene = scene.clone()
-  const silver = new THREE.MeshStandardMaterial({
+  const material = new THREE.MeshStandardMaterial({
     metalness: 1,
     roughness: 0.16,
-    color: new THREE.Color(0xe4e5e8),
+    color: new THREE.Color(METAL_COLORS[metal]),
     envMapIntensity: 2,
   })
 
   clonedScene.traverse((child) => {
     if (child instanceof THREE.Mesh) {
-      child.material = silver
+      child.material = material
       child.castShadow = true
       child.receiveShadow = true
     }
@@ -76,8 +82,8 @@ const WARM_UP_FRAMES = 3
  * briefly blocks the page, so it has to happen before the jewelry is reported as ready.
  */
 function WarmUp({ scenes, onDone }: { scenes: THREE.Object3D[]; onDone: () => void }) {
-  const silverModels = useMemo(
-    () => scenes.map((scene, i) => createSilverModel(scene, MODELS[i])),
+  const metalModels = useMemo(
+    () => scenes.map((scene, i) => createMetalModel(scene, MODELS[i], 'silver')),
     [scenes]
   )
   const frameRef = useRef(0)
@@ -90,8 +96,8 @@ function WarmUp({ scenes, onDone }: { scenes: THREE.Object3D[]; onDone: () => vo
 
   return (
     <group scale={0.0001}>
-      {silverModels.map((silverModel) => (
-        <primitive key={silverModel.uuid} object={silverModel} />
+      {metalModels.map((metalModel) => (
+        <primitive key={metalModel.uuid} object={metalModel} />
       ))}
     </group>
   )
@@ -102,18 +108,19 @@ interface PieceProps {
   model: Model
   handStore: HandStore
   placement: Placement
+  metal: Metal
 }
 
-function Piece({ scene, model, handStore, placement }: PieceProps) {
+function Piece({ scene, model, handStore, placement, metal }: PieceProps) {
   const groupRef = useRef<THREE.Group>(null)
   // The place the ring was last drawn for, and what is left of the way from there
   const drawnPlacementRef = useRef<Placement | null>(null)
   const offsetRef = useRef({ position: new THREE.Vector3(), rotation: new THREE.Quaternion() })
   const viewport = useThree((state) => state.viewport)
   const invalidate = useThree((state) => state.invalidate)
-  const silverModel = useMemo(() => createSilverModel(scene, model), [scene, model])
+  const metalModel = useMemo(() => createMetalModel(scene, model, metal), [scene, model, metal])
 
-  useEffect(() => invalidate(), [invalidate, placement, viewport])
+  useEffect(() => invalidate(), [invalidate, placement, metalModel, viewport])
 
   useFrame(() => {
     const group = groupRef.current
@@ -163,7 +170,7 @@ function Piece({ scene, model, handStore, placement }: PieceProps) {
         <cylinderGeometry args={[1, 1, 1, 48]} />
         <meshBasicMaterial colorWrite={false} />
       </mesh>
-      <primitive object={silverModel} />
+      <primitive object={metalModel} />
     </group>
   )
 }
@@ -171,11 +178,12 @@ function Piece({ scene, model, handStore, placement }: PieceProps) {
 interface JewelryProps {
   handStore: HandStore
   placements: Placement[]
+  metal: Metal
   /** Called once everything can be drawn without a delay */
   onReady: () => void
 }
 
-function Jewelry({ handStore, placements, onReady }: JewelryProps) {
+function Jewelry({ handStore, placements, metal, onReady }: JewelryProps) {
   const invalidate = useThree((state) => state.invalidate)
   const [ring, bracelet] = useLoader(
     GLTFLoader,
@@ -204,6 +212,7 @@ function Jewelry({ handStore, placements, onReady }: JewelryProps) {
       model={placement.spot === 'wrist' ? BRACELET : RING}
       handStore={handStore}
       placement={placement}
+      metal={metal}
     />
   ))
 }

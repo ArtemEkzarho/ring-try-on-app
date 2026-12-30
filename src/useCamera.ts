@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
+import type { FacingMode } from './settings'
 
-type FacingMode = 'user' | 'environment'
 type CameraStatus = 'off' | 'starting' | 'on' | 'error'
 
 const stopStream = (stream: MediaStream | null) =>
@@ -12,11 +12,11 @@ export const useCamera = () => {
   // Identifies the latest request, so a slow permission prompt can't revive a closed camera
   const requestRef = useRef(0)
   const [status, setStatus] = useState<CameraStatus>('off')
-  // People point the back camera at their hand; laptops fall back to the webcam
+  // The side the open camera really faces, which may differ from the one asked for
   const [facingMode, setFacingMode] = useState<FacingMode>('environment')
   const [canSwitch, setCanSwitch] = useState(false)
 
-  const startCamera = async (mode: FacingMode = facingMode) => {
+  const startCamera = async (mode: FacingMode) => {
     const request = ++requestRef.current
     stopStream(streamRef.current)
     streamRef.current = null
@@ -64,7 +64,5 @@ export const useCamera = () => {
     setStatus('off')
   }
 
-  const switchCamera = () => startCamera(facingMode === 'user' ? 'environment' : 'user')
-
-  return { videoRef, status, facingMode, canSwitch, startCamera, stopCamera, switchCamera }
+  return { videoRef, status, facingMode, canSwitch, startCamera, stopCamera }
 }

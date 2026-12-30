@@ -1,9 +1,10 @@
 // Kept free of three.js, so the start screen can use it without loading the 3D code
 
-export type Finger = 'thumb' | 'index' | 'middle' | 'ring' | 'pinky'
-
 /** Fingers wear a ring, the wrist wears a bracelet */
-export type Spot = Finger | 'wrist'
+export const SPOTS = ['thumb', 'index', 'middle', 'ring', 'pinky', 'wrist'] as const
+
+export type Spot = (typeof SPOTS)[number]
+export type Finger = Exclude<Spot, 'wrist'>
 
 export interface Placement {
   spot: Spot

@@ -5,11 +5,18 @@
   --ink-muted: #5c5c5c;
   --surface: #ececec;
   --line: #cccccc;
-  --silver: linear-gradient(90deg, #6f7276, #f4f5f6 28%, #a5a8ac 48%, #ffffff 66%, #7d8084);
   --radius: 8px;
   --header-height: clamp(44px, 8dvh, 60px);
 
   color-scheme: light;
+}
+
+/* Colors along a shiny band of the chosen metal */
+.metal-silver {
+  --metal: #6f7276, #f4f5f6 28%, #a5a8ac 48%, #ffffff 66%, #7d8084;
+}
+.metal-gold {
+  --metal: #7d5a17, #fbe3a0 28%, #c8963a 48%, #fff2c9 66%, #8f6a22;
 }
 
 * {
@@ -128,7 +135,61 @@ button {
   color: var(--ink-muted);
 }
 
+/* ---------- Metal ---------- */
+
+.metal-picker {
+  width: max-content;
+  display: flex;
+  gap: 20px;
+  border: none;
+}
+
+.metal-option {
+  position: relative;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--ink-muted);
+  cursor: pointer;
+}
+
+.metal-swatch {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--metal));
+  box-shadow: 0 0 0 1px var(--ink);
+}
+
+.metal-option:has(:checked) {
+  color: var(--ink);
+}
+
+.metal-option:has(:checked) .metal-swatch {
+  box-shadow:
+    0 0 0 1px var(--ink),
+    0 0 0 3px var(--page),
+    0 0 0 5px var(--ink);
+}
+
+.metal-option:has(:checked) .metal-label {
+  text-decoration: underline 1px;
+  text-underline-offset: 5px;
+}
+
+.metal-option:has(:focus-visible) {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}
+
 /* ---------- Fitting ---------- */
+
+.start-fitting {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
 
 .fitting {
   --spot-height: 60px;
@@ -144,7 +205,8 @@ button {
 }
 
 .fitting-large {
-  --spot-height: clamp(110px, 23dvh, 240px);
+  /* Shrinks faster on short phones, where everything else keeps its size */
+  --spot-height: clamp(68px, min(23dvh, 45dvh - 184px), 240px);
 }
 
 .fitting-large .spots {
@@ -194,7 +256,7 @@ button {
   border-radius: 4px 4px 0 0;
 }
 
-/* The silver band slides onto the finger or arm and shows where the piece sits */
+/* The metal band slides onto the finger or arm and shows where the piece sits */
 .spot-shape::after {
   content: '';
   position: absolute;
@@ -202,7 +264,7 @@ button {
   height: max(6px, var(--spot-height) * 0.07);
   margin-bottom: calc(max(6px, var(--spot-height) * 0.07) / -2);
   border-radius: 4px;
-  background: var(--silver);
+  background: linear-gradient(90deg, var(--metal));
   box-shadow: 0 0 0 1px var(--ink);
   opacity: 0;
   transform: translateY(calc(var(--spot-height) * -0.25));
@@ -280,7 +342,7 @@ button {
   height: 30px;
   margin-top: -15px;
   border-radius: 3px;
-  background: linear-gradient(#6f7276, #f4f5f6 28%, #a5a8ac 48%, #ffffff 66%, #7d8084);
+  background: linear-gradient(var(--metal));
   box-shadow: 0 0 0 1px var(--ink);
 }
 
@@ -289,7 +351,7 @@ button {
   height: 30px;
   border: none;
   border-radius: 3px;
-  background: linear-gradient(#6f7276, #f4f5f6 28%, #a5a8ac 48%, #ffffff 66%, #7d8084);
+  background: linear-gradient(var(--metal));
   box-shadow: 0 0 0 1px var(--ink);
 }
 
@@ -355,6 +417,16 @@ button {
   visibility: hidden;
 }
 
+.camera-container .metal-picker {
+  position: absolute;
+  top: max(12px, env(safe-area-inset-top));
+  left: max(12px, env(safe-area-inset-left));
+  padding: 1px 14px;
+  border: 1px solid var(--ink);
+  border-radius: var(--radius);
+  background: var(--page);
+}
+
 .close-btn {
   position: absolute;
   top: max(12px, env(safe-area-inset-top));
@@ -404,12 +476,12 @@ button {
   display: none;
 }
 
-/* A silver band turning around its own axis */
+/* A metal band turning around its own axis */
 .ring-spinner {
   width: 64px;
   height: 64px;
   border-radius: 50%;
-  background: conic-gradient(#6f7276, #f4f5f6, #a5a8ac, #ffffff, #7d8084, #d9dbde, #6f7276);
+  background: conic-gradient(var(--metal));
   mask: radial-gradient(closest-side, transparent 76%, #000 78%);
   animation: turn 1.8s linear infinite;
 }
@@ -537,7 +609,10 @@ button {
   }
 
   .start-screen .fitting {
-    --spot-height: 45vh;
+    --spot-height: calc(45vh - 54px);
+  }
+
+  .start-fitting {
     grid-area: 1 / 2 / 3 / 3;
     align-self: center;
   }
@@ -575,6 +650,9 @@ button {
 
   .start-screen .fitting {
     --spot-height: 320px;
+  }
+
+  .start-fitting {
     grid-area: 1 / 2 / 3 / 3;
   }
 

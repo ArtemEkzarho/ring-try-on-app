@@ -1,14 +1,14 @@
 import { useState, type CSSProperties } from 'react'
-import { createPlacement, locateOnFinger, type Placement, type Spot } from './placement'
+import { createPlacement, locateOnFinger, SPOTS, type Placement, type Spot } from './placement'
 
-const SPOTS: Array<{ id: Spot; label: string; fullName: string }> = [
-  { id: 'thumb', label: 'Thumb', fullName: 'Thumb' },
-  { id: 'index', label: 'Index', fullName: 'Index finger' },
-  { id: 'middle', label: 'Middle', fullName: 'Middle finger' },
-  { id: 'ring', label: 'Ring', fullName: 'Ring finger' },
-  { id: 'pinky', label: 'Pinky', fullName: 'Pinky' },
-  { id: 'wrist', label: 'Wrist', fullName: 'Wrist' },
-]
+const SPOT_NAMES: Record<Spot, { label: string; fullName: string }> = {
+  thumb: { label: 'Thumb', fullName: 'Thumb' },
+  index: { label: 'Index', fullName: 'Index finger' },
+  middle: { label: 'Middle', fullName: 'Middle finger' },
+  ring: { label: 'Ring', fullName: 'Ring finger' },
+  pinky: { label: 'Pinky', fullName: 'Pinky' },
+  wrist: { label: 'Wrist', fullName: 'Wrist' },
+}
 
 // Where the band is on the drawn finger or arm, 0 = bottom, 1 = top
 const getHeight = ({ spot, position }: Placement) => {
@@ -34,7 +34,7 @@ interface JewelryFittingProps {
 export function JewelryFitting({ placements, onChange, size }: JewelryFittingProps) {
   const [selectedSpot, setSelectedSpot] = useState(placements.at(-1)?.spot)
   const selected = placements.find(({ spot }) => spot === selectedSpot)
-  const selectedName = SPOTS.find(({ id }) => id === selectedSpot)?.fullName
+  const selectedName = selectedSpot && SPOT_NAMES[selectedSpot].fullName
   const piece = selectedSpot === 'wrist' ? 'bracelet' : 'ring'
 
   const selectSpot = (spot: Spot) => {
@@ -60,7 +60,8 @@ export function JewelryFitting({ placements, onChange, size }: JewelryFittingPro
   return (
     <div className={`fitting fitting-${size}`}>
       <div className="spots" role="group" aria-label="Where to wear jewelry">
-        {SPOTS.map(({ id, label, fullName }) => {
+        {SPOTS.map((id) => {
+          const { label, fullName } = SPOT_NAMES[id]
           const placement = placements.find(({ spot }) => spot === id)
           const height = getHeight(placement ?? createPlacement(id))
           return (

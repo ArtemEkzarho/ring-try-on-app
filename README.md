@@ -1,6 +1,20 @@
 # Ring Try-On App
 
-A React + TypeScript + Vite application for virtual ring try-on.
+A React + TypeScript + Vite application for trying on rings and bracelets with a camera.
+
+## Link parameters
+
+The settings are kept in the address, so a copied link opens the same look. Defaults are left out.
+
+| Parameter | Values | Default |
+| --- | --- | --- |
+| `wear` | Pieces joined with `_`, each as `spot-position` or `spot-position-flipped`; `none` for no jewelry. Spots: `thumb`, `index`, `middle`, `ring`, `pinky` (rings), `wrist` (bracelet). Position: 0–100, starting from the palm. | `ring-10` |
+| `metal` | `silver`, `gold` | `silver` |
+| `jewelry` | `hidden` | shown |
+| `points` | `shown` | hidden |
+| `camera` | `front` | back |
+
+Example: `/?wear=index-52.5-flipped_wrist-0&metal=gold`
 
 ## Available Commands
 
