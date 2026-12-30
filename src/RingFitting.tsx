@@ -1,5 +1,10 @@
 import { useState, type CSSProperties } from 'react'
-import { DEFAULT_RING_POSITION, type Finger, type RingPlacement } from './ringTransform'
+import {
+  DEFAULT_RING_POSITION,
+  locateOnFinger,
+  type Finger,
+  type RingPlacement,
+} from './ringPlacement'
 
 const FINGERS: Array<{ id: Finger; label: string; fullName: string }> = [
   { id: 'thumb', label: 'Thumb', fullName: 'Thumb' },
@@ -8,6 +13,17 @@ const FINGERS: Array<{ id: Finger; label: string; fullName: string }> = [
   { id: 'ring', label: 'Ring', fullName: 'Ring finger' },
   { id: 'pinky', label: 'Pinky', fullName: 'Pinky' },
 ]
+
+// Where the ring is on the drawn finger, 0 = bottom, 1 = tip
+const getHeight = (placement: RingPlacement) => {
+  const { phalanx, phalanxCount, along } = locateOnFinger(placement)
+  return (phalanx + along) / phalanxCount
+}
+
+const describePosition = (placement: RingPlacement) => {
+  const { phalanx, phalanxCount } = locateOnFinger(placement)
+  return `Phalanx ${phalanx + 1} of ${phalanxCount}, counting from the palm`
+}
 
 interface RingFittingProps {
   rings: RingPlacement[]
@@ -42,6 +58,7 @@ export function RingFitting({ rings, onChange, size }: RingFittingProps) {
       <div className="fingers" role="group" aria-label="Fingers wearing a ring">
         {FINGERS.map(({ id, label, fullName }) => {
           const ring = rings.find(({ finger }) => finger === id)
+          const placement = ring ?? { finger: id, position: DEFAULT_RING_POSITION }
           return (
             <button
               key={id}
@@ -49,7 +66,7 @@ export function RingFitting({ rings, onChange, size }: RingFittingProps) {
               aria-label={fullName}
               aria-pressed={ring !== undefined}
               aria-current={ring !== undefined && id === selectedFinger}
-              style={{ '--position': ring?.position ?? DEFAULT_RING_POSITION } as CSSProperties}
+              style={{ '--ring-height': getHeight(placement) } as CSSProperties}
               onClick={() => selectFinger(id)}
             >
               <span className="finger-shape" />
@@ -66,10 +83,10 @@ export function RingFitting({ rings, onChange, size }: RingFittingProps) {
               type="range"
               className="position-slider"
               aria-label={`${selectedName}: ring position`}
-              aria-valuetext={`${Math.round(selectedRing.position * 100)}% from the knuckle to the joint`}
-              min={0.1}
-              max={0.9}
-              step={0.01}
+              aria-valuetext={describePosition(selectedRing)}
+              min={0}
+              max={1}
+              step={0.005}
               value={selectedRing.position}
               onChange={(event) => moveRing(event.target.valueAsNumber)}
             />

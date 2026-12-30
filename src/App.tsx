@@ -10,7 +10,7 @@ import { ErrorBoundary } from './ErrorBoundary'
 import { Icon } from './Icon'
 import { LoadingSteps } from './LoadingSteps'
 import { RingFitting } from './RingFitting'
-import { DEFAULT_RING_POSITION, type RingPlacement } from './ringTransform'
+import { DEFAULT_RING_POSITION, type RingPlacement } from './ringPlacement'
 import { useCamera } from './useCamera'
 import { useHandDetection } from './useHandDetection'
 

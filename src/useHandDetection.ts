@@ -1,50 +1,7 @@
-import {
-  DrawingUtils,
-  HandLandmarker,
-  type HandLandmarkerResult,
-  type NormalizedLandmark,
-} from '@mediapipe/tasks-vision'
-import wasmLoaderPath from '@mediapipe/tasks-vision/vision_wasm_internal.js?url'
-import wasmBinaryPath from '@mediapipe/tasks-vision/vision_wasm_internal.wasm?url'
+import type { NormalizedLandmark } from '@mediapipe/tasks-vision'
 import { useEffect, useRef, useState } from 'react'
-
-const MODEL_URL =
-  'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task'
-
-const createHandLandmarker = () =>
-  HandLandmarker.createFromOptions(
-    { wasmLoaderPath, wasmBinaryPath },
-    {
-      baseOptions: { modelAssetPath: MODEL_URL, delegate: 'GPU' },
-      runningMode: 'VIDEO',
-      numHands: 2,
-      minHandDetectionConfidence: 0.5,
-      minTrackingConfidence: 0.5,
-    }
-  )
-
-const drawHands = (canvas: HTMLCanvasElement, hands: NormalizedLandmark[][]) => {
-  const canvasCtx = canvas.getContext('2d')
-  if (!canvasCtx) return
-
-  canvasCtx.clearRect(0, 0, canvas.width, canvas.height)
-  const drawingUtils = new DrawingUtils(canvasCtx)
-
-  for (const landmarks of hands) {
-    // Draw connections (bones)
-    drawingUtils.drawConnectors(landmarks, HandLandmarker.HAND_CONNECTIONS, {
-      color: '#00FF00',
-      lineWidth: 2,
-    })
-
-    // Draw landmarks (joints)
-    drawingUtils.drawLandmarks(landmarks, {
-      color: '#FF0000',
-      lineWidth: 1,
-      radius: 3,
-    })
-  }
-}
+import { drawHands } from './drawHands'
+import type { DetectionRequest, DetectionResponse } from './handDetection.worker'
 
 type DetectionStatus = 'loading' | 'ready' | 'error'
 
@@ -53,67 +10,72 @@ export const useHandDetection = (
   isEnabled: boolean
 ) => {
   const canvasRef = useRef<HTMLCanvasElement>(null)
-  const [handLandmarks, setHandLandmarks] = useState<HandLandmarkerResult['landmarks']>([])
+  const [handLandmarks, setHandLandmarks] = useState<NormalizedLandmark[][]>([])
   const [status, setStatus] = useState<DetectionStatus>('loading')
   const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
     if (!isEnabled) return
 
+    const worker = new Worker(new URL('./handDetection.worker.ts', import.meta.url), {
+      type: 'module',
+    })
     let isStopped = false
     let animationFrame = 0
     let lastVideoTime = -1
-    let handLandmarker: HandLandmarker | undefined
 
-    const detectHands = () => {
+    const fail = () => {
+      isStopped = true
+      cancelAnimationFrame(animationFrame)
+      worker.terminate()
+      setHandLandmarks([])
+      setStatus('error')
+    }
+
+    // The worker gets one frame at a time, so a slow device skips frames instead of lagging
+    const sendNextFrame = async () => {
       const video = videoRef.current
-
-      // Skip frames that have already been processed
-      if (
-        handLandmarker &&
+      const isNewFrame =
         video &&
         video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA &&
         video.currentTime !== lastVideoTime
-      ) {
+
+      if (isNewFrame) {
         lastVideoTime = video.currentTime
-        try {
-          const { landmarks } = handLandmarker.detectForVideo(video, performance.now())
-          setHandLandmarks(landmarks)
-          if (canvasRef.current) drawHands(canvasRef.current, landmarks)
-        } catch (err) {
-          console.error('Hand detection error:', err)
-          setStatus('error')
-          return
-        }
-      }
-
-      animationFrame = requestAnimationFrame(detectHands)
-    }
-
-    const start = async () => {
-      try {
-        const landmarker = await createHandLandmarker()
-        // Detection may have been turned off while the model was loading
+        const frame = await createImageBitmap(video).catch(() => null)
         if (isStopped) {
-          landmarker.close()
+          frame?.close()
           return
         }
-        handLandmarker = landmarker
-        setStatus('ready')
-        detectHands()
-      } catch (err) {
-        if (isStopped) return
-        console.error('Hand detection error:', err)
-        setStatus('error')
+        if (frame) {
+          const request: DetectionRequest = { frame, timestamp: performance.now() }
+          worker.postMessage(request, [frame])
+          return
+        }
       }
+      animationFrame = requestAnimationFrame(sendNextFrame)
     }
 
-    start()
+    worker.onmessage = ({ data }: MessageEvent<DetectionResponse>) => {
+      if (isStopped) return
+      if (data.type === 'error') {
+        fail()
+        return
+      }
+      if (data.type === 'result') {
+        // The first detection is by far the slowest, so loading ends only after it
+        setStatus('ready')
+        setHandLandmarks(data.hands)
+        if (canvasRef.current) drawHands(canvasRef.current, data.hands)
+      }
+      animationFrame = requestAnimationFrame(sendNextFrame)
+    }
+    worker.onerror = fail
 
     return () => {
       isStopped = true
       cancelAnimationFrame(animationFrame)
-      handLandmarker?.close()
+      worker.terminate()
       setHandLandmarks([])
       setStatus('loading')
     }

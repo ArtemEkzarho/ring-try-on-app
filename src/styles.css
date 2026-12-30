@@ -157,7 +157,8 @@ button {
   width: min(100%, var(--finger-height) * 0.42);
   height: calc(var(--finger-height) * var(--length));
   border-radius: 999px 999px 0 0;
-  background: linear-gradient(var(--velvet-line), var(--velvet-raised));
+  /* The colour under the gradient is what the finger fades from when it gets a ring */
+  background: linear-gradient(var(--velvet-line), var(--velvet-raised)) var(--velvet-raised);
   transition: background-color 200ms;
 }
 
@@ -178,8 +179,9 @@ button {
 .finger-shape::after {
   content: '';
   position: absolute;
-  inset: auto -3px calc(var(--position) * 62%);
-  height: max(8px, var(--finger-height) * 0.09);
+  inset: auto -3px calc(var(--ring-height) * 100%);
+  height: max(6px, var(--finger-height) * 0.07);
+  margin-bottom: calc(max(6px, var(--finger-height) * 0.07) / -2);
   border-radius: 4px;
   background: linear-gradient(
     90deg,

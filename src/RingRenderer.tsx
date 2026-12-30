@@ -1,12 +1,13 @@
 import { Environment, Lightformer } from '@react-three/drei'
 import { Canvas, useFrame, useLoader, useThree } from '@react-three/fiber'
 import { Bloom, EffectComposer, N8AO } from '@react-three/postprocessing'
-import { Suspense, useEffect, useMemo, useRef } from 'react'
+import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import ringModelUrl from './assets/ring.glb?url'
-import { getRingTransform, type Finger, type Landmark, type RingPlacement } from './ringTransform'
+import type { Finger, RingPlacement } from './ringPlacement'
+import { getRingTransform, type Landmark } from './ringTransform'
 
 // Geometry of ring.glb: the finger hole runs along X and is off-centre
 const MODEL_HOLE_AXIS = new THREE.Vector3(1, 0, 0)
@@ -19,6 +20,51 @@ const FINGER_LENGTH = 40
 
 // Smoothing factor (lower = smoother but more lag)
 const SMOOTHING = 0.3
+
+// Clone and enhance model with PBR materials
+function createGoldModel(model: THREE.Object3D) {
+  const clonedScene = model.clone()
+  const gold = new THREE.MeshStandardMaterial({
+    metalness: 0.95,
+    roughness: 0.15,
+    color: new THREE.Color(0xffd700),
+    envMapIntensity: 1.5,
+  })
+
+  clonedScene.traverse((child) => {
+    if (child instanceof THREE.Mesh) {
+      child.material = gold
+      child.castShadow = true
+      child.receiveShadow = true
+    }
+  })
+
+  clonedScene.position.copy(MODEL_CENTER).negate()
+  return clonedScene
+}
+
+// Enough frames for the environment, shadows and effects to have been used at least once
+const WARM_UP_FRAMES = 3
+
+/**
+ * Draws an unnoticeably small ring for a few frames. The first draw compiles the shaders and
+ * briefly blocks the page, so it has to happen before the ring is reported as ready.
+ */
+function WarmUp({ model, onDone }: { model: THREE.Object3D; onDone: () => void }) {
+  const goldModel = useMemo(() => createGoldModel(model), [model])
+  const frameRef = useRef(0)
+
+  useFrame(() => {
+    frameRef.current++
+    if (frameRef.current === WARM_UP_FRAMES + 1) onDone()
+  })
+
+  return (
+    <group scale={0.0001}>
+      <primitive object={goldModel} />
+    </group>
+  )
+}
 
 interface RingModelProps {
   model: THREE.Object3D
@@ -38,27 +84,7 @@ function RingModel({ model, landmarks, finger, position }: RingModelProps) {
   const isPlacedRef = useRef(false)
   const viewport = useThree((state) => state.viewport)
 
-  // Clone and enhance model with PBR materials
-  const enhancedModel = useMemo(() => {
-    const clonedScene = model.clone()
-    const gold = new THREE.MeshStandardMaterial({
-      metalness: 0.95,
-      roughness: 0.15,
-      color: new THREE.Color(0xffd700),
-      envMapIntensity: 1.5,
-    })
-
-    clonedScene.traverse((child) => {
-      if (child instanceof THREE.Mesh) {
-        child.material = gold
-        child.castShadow = true
-        child.receiveShadow = true
-      }
-    })
-
-    clonedScene.position.copy(MODEL_CENTER).negate()
-    return clonedScene
-  }, [model])
+  const goldModel = useMemo(() => createGoldModel(model), [model])
 
   useEffect(() => {
     if (!landmarks) {
@@ -100,7 +126,7 @@ function RingModel({ model, landmarks, finger, position }: RingModelProps) {
         <cylinderGeometry args={[FINGER_RADIUS, FINGER_RADIUS, FINGER_LENGTH, 48]} />
         <meshBasicMaterial colorWrite={false} />
       </mesh>
-      <primitive object={enhancedModel} />
+      <primitive object={goldModel} />
     </group>
   )
 }
@@ -108,7 +134,7 @@ function RingModel({ model, landmarks, finger, position }: RingModelProps) {
 interface RingsProps {
   landmarks?: Landmark[]
   rings: RingPlacement[]
-  /** Called once the ring model is loaded */
+  /** Called once the rings can be drawn without a delay */
   onReady: () => void
 }
 
@@ -117,9 +143,14 @@ function Rings({ landmarks, rings, onReady }: RingsProps) {
     loader.setMeshoptDecoder(MeshoptDecoder)
   })
 
-  useEffect(() => {
+  const [isWarm, setIsWarm] = useState(false)
+
+  const handleWarm = () => {
+    setIsWarm(true)
     onReady()
-  }, [onReady])
+  }
+
+  if (!isWarm) return <WarmUp model={gltf.scene} onDone={handleWarm} />
 
   return rings.map((ring) => (
     <RingModel key={ring.finger} model={gltf.scene} landmarks={landmarks} {...ring} />
