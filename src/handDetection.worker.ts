@@ -1,6 +1,7 @@
-import { HandLandmarker, type NormalizedLandmark } from '@mediapipe/tasks-vision'
+import { HandLandmarker } from '@mediapipe/tasks-vision'
 import wasmLoaderPath from '@mediapipe/tasks-vision/vision_wasm_module_internal.js?url'
 import wasmBinaryPath from '@mediapipe/tasks-vision/vision_wasm_module_internal.wasm?url'
+import type { Hand } from './jewelryTransform'
 
 // Detection waits for the GPU, which would freeze the page if it ran on the main thread
 
@@ -8,7 +9,7 @@ export type DetectionRequest = { frame: ImageBitmap; timestamp: number }
 export type DetectionResponse =
   | { type: 'ready' }
   // The frame comes back with its result, so both can be shown together
-  | { type: 'result'; hand: NormalizedLandmark[] | null; frame: ImageBitmap }
+  | { type: 'result'; hand: Hand | null; frame: ImageBitmap }
   | { type: 'error' }
 
 const MODEL_URL =
@@ -36,8 +37,11 @@ const start = async () => {
 
   self.onmessage = ({ data: { frame, timestamp } }: MessageEvent<DetectionRequest>) => {
     try {
-      const { landmarks } = handLandmarker.detectForVideo(frame, timestamp)
-      respond({ type: 'result', hand: landmarks[0] ?? null, frame }, [frame])
+      const { landmarks, handedness } = handLandmarker.detectForVideo(frame, timestamp)
+      const hand = landmarks[0]
+        ? { landmarks: landmarks[0], isLeft: handedness[0][0].categoryName === 'Left' }
+        : null
+      respond({ type: 'result', hand, frame }, [frame])
     } catch (err) {
       console.error('Hand detection error:', err)
       frame.close()

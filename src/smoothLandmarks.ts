@@ -1,4 +1,4 @@
-import type { Landmark } from './ringTransform'
+import type { Landmark } from './jewelryTransform'
 
 // Share of the movement applied when the hand is still; lower is steadier
 const STILL_SMOOTHING = 0.25

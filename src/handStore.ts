@@ -1,17 +1,17 @@
-import type { Landmark } from './ringTransform'
+import type { Hand } from './jewelryTransform'
 
 /**
  * The latest detected hand. Lives outside React state, because it changes with every video
  * frame and only the 3D scene has to follow it.
  */
 export function createHandStore() {
-  let landmarks: Landmark[] | null = null
+  let hand: Hand | null = null
   const listeners = new Set<() => void>()
 
   return {
-    get: () => landmarks,
-    set: (next: Landmark[] | null) => {
-      landmarks = next
+    get: () => hand,
+    set: (next: Hand | null) => {
+      hand = next
       listeners.forEach((listener) => listener())
     },
     subscribe: (listener: () => void) => {

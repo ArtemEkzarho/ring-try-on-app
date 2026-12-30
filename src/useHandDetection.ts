@@ -2,7 +2,11 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { drawHand } from './drawHand'
 import type { DetectionRequest, DetectionResponse } from './handDetection.worker'
 import { createHandStore } from './handStore'
+import type { Hand } from './jewelryTransform'
 import { smoothLandmarks } from './smoothLandmarks'
+
+// Frames it takes to change the mind about which hand it is
+const MAX_VOTES = 10
 
 type DetectionStatus = 'loading' | 'ready' | 'error'
 
@@ -35,6 +39,17 @@ export const useHandDetection = (
     let isStopped = false
     let animationFrame = 0
     let lastVideoTime = -1
+    let leftVotes = 0
+
+    const steadyHand = (previous: Hand | null, next: Hand): Hand => {
+      // Left and right get mixed up in single frames, which would turn a bracelet around
+      if (!previous) leftVotes = 0
+      leftVotes = Math.max(-MAX_VOTES, Math.min(MAX_VOTES, leftVotes + (next.isLeft ? 1 : -1)))
+      return {
+        landmarks: smoothLandmarks(previous?.landmarks ?? null, next.landmarks),
+        isLeft: leftVotes > 0,
+      }
+    }
 
     const fail = () => {
       isStopped = true
@@ -84,8 +99,10 @@ export const useHandDetection = (
         // keeps the ring on the finger however fast the hand moves.
         if (frameCanvasRef.current) drawFrame(frameCanvasRef.current, data.frame)
         data.frame.close()
-        handStore.set(data.hand && smoothLandmarks(handStore.get(), data.hand))
-        if (pointsCanvasRef.current) drawHand(pointsCanvasRef.current, handStore.get())
+        handStore.set(data.hand && steadyHand(handStore.get(), data.hand))
+        if (pointsCanvasRef.current) {
+          drawHand(pointsCanvasRef.current, handStore.get()?.landmarks ?? null)
+        }
       }
       sendNextFrame()
     }

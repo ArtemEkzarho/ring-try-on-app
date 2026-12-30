@@ -22,3 +22,7 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Source models: compress to .glb before use
+src/assets/*.obj
+src/assets/*.stl

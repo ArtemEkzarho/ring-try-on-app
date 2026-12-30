@@ -2,14 +2,28 @@
 
 export type Finger = 'thumb' | 'index' | 'middle' | 'ring' | 'pinky'
 
-export interface RingPlacement {
-  finger: Finger
-  /** Where the ring sits along the whole finger: 0 = next to the palm, 1 = near the tip */
+/** Fingers wear a ring, the wrist wears a bracelet */
+export type Spot = Finger | 'wrist'
+
+export interface Placement {
+  spot: Spot
+  /**
+   * Where the piece sits, starting from the palm: 1 = near the fingertip for a ring, well up the
+   * arm for a bracelet
+   */
   position: number
+  /** Put on from the other side, so the edge that faced the palm faces away from it */
+  isFlipped: boolean
 }
 
-/** Low on the first phalanx, where rings are usually worn */
-export const DEFAULT_RING_POSITION = 0.1
+// Close to the palm, where both rings and bracelets are usually worn
+const DEFAULT_POSITION = 0.1
+
+export const createPlacement = (spot: Spot): Placement => ({
+  spot,
+  position: DEFAULT_POSITION,
+  isFlipped: false,
+})
 
 // MediaPipe landmarks from the knuckle to the fingertip. The thumb has one phalanx less:
 // the bone below landmark 2 is inside the palm.
@@ -34,7 +48,7 @@ const USABLE_RANGES = [
  * Finds the phalanx a ring position falls on. Every phalanx gets an equal share of the
  * 0..1 range; crossing a joint skips over the area around it.
  */
-export function locateOnFinger({ finger, position }: RingPlacement) {
+export function locateOnFinger(finger: Finger, position: number) {
   const joints = FINGER_JOINTS[finger]
   const phalanxCount = joints.length - 1
   const scaled = position * phalanxCount

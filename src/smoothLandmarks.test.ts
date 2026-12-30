@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { Landmark } from './ringTransform'
+import type { Landmark } from './jewelryTransform'
 import { smoothLandmarks } from './smoothLandmarks'
 
 // A hand 0.2 of the frame tall (wrist to middle knuckle), shifted sideways

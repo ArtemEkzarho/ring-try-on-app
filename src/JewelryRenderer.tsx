@@ -1,31 +1,54 @@
 import { Environment, Lightformer } from '@react-three/drei'
 import { Canvas, useFrame, useLoader, useThree } from '@react-three/fiber'
-import { Bloom, EffectComposer, N8AO } from '@react-three/postprocessing'
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
+import braceletModelUrl from './assets/bracelet.glb?url'
 import ringModelUrl from './assets/ring.glb?url'
 import type { HandStore } from './handStore'
-import type { Finger, RingPlacement } from './ringPlacement'
-import { getRingTransform } from './ringTransform'
+import { getJewelryTransform } from './jewelryTransform'
+import type { Placement } from './placement'
 
-// Geometry of ring.glb: the finger hole runs along X and is off-centre
-const MODEL_HOLE_AXIS = new THREE.Vector3(1, 0, 0)
-const MODEL_CENTER = new THREE.Vector3(-10.083, 0, -0.507)
-const MODEL_HOLE_DIAMETER = 20
+interface Model {
+  url: string
+  /** Middle of the hole, which runs along X */
+  center: THREE.Vector3
+  holeWidth: number
+  /** Compared to the width: a finger is round, a wrist is flatter */
+  holeDepth: number
+  /** How much of the finger or arm hides the far side of the piece, in hole widths */
+  occluderLength: number
+}
 
-// Stand-in for the finger, slightly thinner than the hole so it never cuts into the ring
-const FINGER_RADIUS = 9.5
-const FINGER_LENGTH = 40
+const RING: Model = {
+  url: ringModelUrl,
+  center: new THREE.Vector3(-10.083, 0, -0.507),
+  holeWidth: 20,
+  holeDepth: 1,
+  occluderLength: 2,
+}
 
-// Share of the distance left after each frame when a ring moves to a new place on the finger
+const BRACELET: Model = {
+  url: braceletModelUrl,
+  center: new THREE.Vector3(),
+  holeWidth: 1,
+  holeDepth: 0.78,
+  occluderLength: 1.4,
+}
+
+const MODELS = [RING, BRACELET]
+
+// Slightly thinner than the hole, so the finger or arm never cuts into the piece
+const OCCLUDER_THICKNESS = 0.95
+
+// Share of the distance left after each frame when a piece moves to a new place on the hand
 const PLACEMENT_EASING = 0.75
 const NO_ROTATION = new THREE.Quaternion()
 
 // Clone and enhance model with PBR materials
-function createSilverModel(model: THREE.Object3D) {
-  const clonedScene = model.clone()
+function createSilverModel(scene: THREE.Object3D, { center }: Model) {
+  const clonedScene = scene.clone()
   const silver = new THREE.MeshStandardMaterial({
     metalness: 1,
     roughness: 0.16,
@@ -41,19 +64,22 @@ function createSilverModel(model: THREE.Object3D) {
     }
   })
 
-  clonedScene.position.copy(MODEL_CENTER).negate()
+  clonedScene.position.copy(center).negate()
   return clonedScene
 }
 
-// Enough frames for the environment, shadows and effects to have been used at least once
+// Enough frames for the environment and shadows to have been used at least once
 const WARM_UP_FRAMES = 3
 
 /**
- * Draws an unnoticeably small ring for a few frames. The first draw compiles the shaders and
- * briefly blocks the page, so it has to happen before the ring is reported as ready.
+ * Draws unnoticeably small pieces for a few frames. The first draw compiles the shaders and
+ * briefly blocks the page, so it has to happen before the jewelry is reported as ready.
  */
-function WarmUp({ model, onDone }: { model: THREE.Object3D; onDone: () => void }) {
-  const silverModel = useMemo(() => createSilverModel(model), [model])
+function WarmUp({ scenes, onDone }: { scenes: THREE.Object3D[]; onDone: () => void }) {
+  const silverModels = useMemo(
+    () => scenes.map((scene, i) => createSilverModel(scene, MODELS[i])),
+    [scenes]
+  )
   const frameRef = useRef(0)
 
   useFrame(({ invalidate }) => {
@@ -64,68 +90,77 @@ function WarmUp({ model, onDone }: { model: THREE.Object3D; onDone: () => void }
 
   return (
     <group scale={0.0001}>
-      <primitive object={silverModel} />
+      {silverModels.map((silverModel) => (
+        <primitive key={silverModel.uuid} object={silverModel} />
+      ))}
     </group>
   )
 }
 
-interface RingModelProps {
-  model: THREE.Object3D
+interface PieceProps {
+  scene: THREE.Object3D
+  model: Model
   handStore: HandStore
-  finger: Finger
-  position: number
+  placement: Placement
 }
 
-function RingModel({ model, handStore, finger, position }: RingModelProps) {
+function Piece({ scene, model, handStore, placement }: PieceProps) {
   const groupRef = useRef<THREE.Group>(null)
   // The place the ring was last drawn for, and what is left of the way from there
-  const placedAtRef = useRef<number | null>(null)
+  const drawnPlacementRef = useRef<Placement | null>(null)
   const offsetRef = useRef({ position: new THREE.Vector3(), rotation: new THREE.Quaternion() })
   const viewport = useThree((state) => state.viewport)
   const invalidate = useThree((state) => state.invalidate)
-  const silverModel = useMemo(() => createSilverModel(model), [model])
+  const silverModel = useMemo(() => createSilverModel(scene, model), [scene, model])
 
-  useEffect(() => invalidate(), [invalidate, position, viewport])
+  useEffect(() => invalidate(), [invalidate, placement, viewport])
 
   useFrame(() => {
     const group = groupRef.current
     if (!group) return
 
-    const landmarks = handStore.get()
-    group.visible = landmarks !== null
-    if (!landmarks) {
-      placedAtRef.current = null
+    const hand = handStore.get()
+    group.visible = hand !== null
+    if (!hand) {
+      drawnPlacementRef.current = null
       return
     }
 
-    const ring = getRingTransform(landmarks, viewport, { finger, position })
-    const rotation = new THREE.Quaternion().setFromUnitVectors(MODEL_HOLE_AXIS, ring.direction)
+    const target = getJewelryTransform(hand, viewport, placement)
     const offset = offsetRef.current
 
-    if (placedAtRef.current === null) {
+    if (drawnPlacementRef.current === null) {
       offset.position.set(0, 0, 0)
       offset.rotation.identity()
-    } else if (placedAtRef.current !== position) {
-      offset.position.subVectors(group.position, ring.position)
-      offset.rotation.copy(group.quaternion).multiply(rotation.clone().invert())
+    } else if (drawnPlacementRef.current !== placement) {
+      offset.position.subVectors(group.position, target.position)
+      offset.rotation.copy(group.quaternion).multiply(target.rotation.clone().invert())
     }
-    placedAtRef.current = position
+    drawnPlacementRef.current = placement
 
     // Only a change of place is eased; the hand itself is followed directly
     offset.position.multiplyScalar(PLACEMENT_EASING)
     offset.rotation.slerp(NO_ROTATION, 1 - PLACEMENT_EASING)
-    if (offset.position.length() > ring.fingerWidth * 0.01) invalidate()
+    const isMoving = offset.position.length() > target.holeWidth * 0.01
+    const isTurning = offset.rotation.angleTo(NO_ROTATION) > 0.01
+    if (isMoving || isTurning) invalidate()
 
-    group.position.addVectors(ring.position, offset.position)
-    group.quaternion.multiplyQuaternions(offset.rotation, rotation)
-    group.scale.setScalar(ring.fingerWidth / MODEL_HOLE_DIAMETER)
+    group.position.addVectors(target.position, offset.position)
+    group.quaternion.multiplyQuaternions(offset.rotation, target.rotation)
+    group.scale.setScalar(target.holeWidth / model.holeWidth)
   })
+
+  const radius = (model.holeWidth / 2) * OCCLUDER_THICKNESS
 
   return (
     <group ref={groupRef} visible={false}>
-      {/* Invisible finger: fills only the depth buffer, hiding the far side of the ring */}
-      <mesh rotation={[0, 0, Math.PI / 2]} renderOrder={-1}>
-        <cylinderGeometry args={[FINGER_RADIUS, FINGER_RADIUS, FINGER_LENGTH, 48]} />
+      {/* Invisible finger or arm: fills only the depth buffer, hiding the far side of the piece */}
+      <mesh
+        rotation={[0, 0, Math.PI / 2]}
+        scale={[radius, model.occluderLength * model.holeWidth, radius * model.holeDepth]}
+        renderOrder={-1}
+      >
+        <cylinderGeometry args={[1, 1, 1, 48]} />
         <meshBasicMaterial colorWrite={false} />
       </mesh>
       <primitive object={silverModel} />
@@ -133,18 +168,22 @@ function RingModel({ model, handStore, finger, position }: RingModelProps) {
   )
 }
 
-interface RingsProps {
+interface JewelryProps {
   handStore: HandStore
-  rings: RingPlacement[]
-  /** Called once the rings can be drawn without a delay */
+  placements: Placement[]
+  /** Called once everything can be drawn without a delay */
   onReady: () => void
 }
 
-function Rings({ handStore, rings, onReady }: RingsProps) {
+function Jewelry({ handStore, placements, onReady }: JewelryProps) {
   const invalidate = useThree((state) => state.invalidate)
-  const gltf = useLoader(GLTFLoader, ringModelUrl, (loader) => {
-    loader.setMeshoptDecoder(MeshoptDecoder)
-  })
+  const [ring, bracelet] = useLoader(
+    GLTFLoader,
+    MODELS.map(({ url }) => url),
+    (loader) => {
+      loader.setMeshoptDecoder(MeshoptDecoder)
+    }
+  )
 
   const [isWarm, setIsWarm] = useState(false)
 
@@ -156,14 +195,20 @@ function Rings({ handStore, rings, onReady }: RingsProps) {
     onReady()
   }
 
-  if (!isWarm) return <WarmUp model={gltf.scene} onDone={handleWarm} />
+  if (!isWarm) return <WarmUp scenes={[ring.scene, bracelet.scene]} onDone={handleWarm} />
 
-  return rings.map((ring) => (
-    <RingModel key={ring.finger} model={gltf.scene} handStore={handStore} {...ring} />
+  return placements.map((placement) => (
+    <Piece
+      key={placement.spot}
+      scene={placement.spot === 'wrist' ? bracelet.scene : ring.scene}
+      model={placement.spot === 'wrist' ? BRACELET : RING}
+      handStore={handStore}
+      placement={placement}
+    />
   ))
 }
 
-export function RingRenderer({ className, ...rings }: RingsProps & { className?: string }) {
+export function JewelryRenderer({ className, ...jewelry }: JewelryProps & { className?: string }) {
   return (
     <div className={className}>
       <Canvas
@@ -198,6 +243,8 @@ export function RingRenderer({ className, ...rings }: RingsProps & { className?:
           castShadow
           shadow-mapSize-width={1024}
           shadow-mapSize-height={1024}
+          // Without it, the pieces cast speckled shadows on themselves
+          shadow-normalBias={0.03}
         />
 
         {/* Fill light - softens shadows */}
@@ -223,23 +270,8 @@ export function RingRenderer({ className, ...rings }: RingsProps & { className?:
 
         {/* Render ring with hand tracking data */}
         <Suspense fallback={null}>
-          <Rings {...rings} />
+          <Jewelry {...jewelry} />
         </Suspense>
-
-        {/* Post-processing for realism */}
-        <EffectComposer>
-          {/* N8AO - Modern ambient occlusion without needing NormalPass */}
-          <N8AO
-            aoRadius={0.5}
-            intensity={1.5}
-            quality="performance"
-            distanceFalloff={1}
-            color="black"
-          />
-
-          {/* Bloom - adds glow to highlights for jewelry sparkle */}
-          <Bloom intensity={0.3} luminanceThreshold={0.9} luminanceSmoothing={0.9} />
-        </EffectComposer>
       </Canvas>
     </div>
   )

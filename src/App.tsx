@@ -8,15 +8,15 @@ import {
 } from 'react'
 import { ErrorBoundary } from './ErrorBoundary'
 import { Icon } from './Icon'
+import { JewelryFitting } from './JewelryFitting'
 import { LoadingSteps } from './LoadingSteps'
-import { RingFitting } from './RingFitting'
-import { DEFAULT_RING_POSITION, type RingPlacement } from './ringPlacement'
+import { createPlacement, type Placement } from './placement'
 import { useCamera } from './useCamera'
 import { useHandDetection } from './useHandDetection'
 
 // three.js is most of the bundle, so the start screen doesn't wait for it
-const RingRenderer = lazy(() =>
-  import('./RingRenderer').then((module) => ({ default: module.RingRenderer }))
+const JewelryRenderer = lazy(() =>
+  import('./JewelryRenderer').then((module) => ({ default: module.JewelryRenderer }))
 )
 
 function App() {
@@ -29,14 +29,13 @@ function App() {
     stopCamera,
     switchCamera,
   } = useCamera()
-  const [rings, setRings] = useState<RingPlacement[]>([
-    { finger: 'ring', position: DEFAULT_RING_POSITION },
-  ])
-  const [isRingVisible, setIsRingVisible] = useState(true)
+  const [placements, setPlacements] = useState<Placement[]>([createPlacement('ring')])
+  const [isJewelryVisible, setIsJewelryVisible] = useState(true)
   const [arePointsVisible, setArePointsVisible] = useState(false)
-  const [ringStatus, setRingStatus] = useState<'loading' | 'ready' | 'error'>('loading')
+  const [jewelryStatus, setJewelryStatus] = useState<'loading' | 'ready' | 'error'>('loading')
   const [videoDimensions, setVideoDimensions] = useState({ width: 1280, height: 720 })
 
+  const isBraceletOn = placements.some(({ spot }) => spot === 'wrist')
   const isCameraOn = cameraStatus === 'on'
   // Loads alongside the permission prompt and survives switching cameras
   const isDetectionEnabled = isCameraOn || cameraStatus === 'starting'
@@ -49,8 +48,8 @@ function App() {
     retry: retryDetection,
   } = useHandDetection(videoRef, isDetectionEnabled)
 
-  const handleRingReady = useCallback(() => setRingStatus('ready'), [])
-  const handleRingError = useCallback(() => setRingStatus('error'), [])
+  const handleJewelryReady = useCallback(() => setJewelryStatus('ready'), [])
+  const handleJewelryError = useCallback(() => setJewelryStatus('error'), [])
 
   const updateVideoDimensions = (event: SyntheticEvent<HTMLVideoElement>) => {
     const { videoWidth, videoHeight } = event.currentTarget
@@ -63,12 +62,10 @@ function App() {
         <header className="site-header">Ring Try-On</header>
         <main className="start-screen">
           <div className="start-intro">
-            <h1 className="start-title">Try rings on your own hand</h1>
-            <p className="start-text">
-              Pick one or more fingers, then point your camera at your hand.
-            </p>
+            <h1 className="start-title">Try jewelry on your own hand</h1>
+            <p className="start-text">Pick fingers for rings or the wrist for a bracelet.</p>
           </div>
-          <RingFitting rings={rings} onChange={setRings} size="large" />
+          <JewelryFitting placements={placements} onChange={setPlacements} size="large" />
           <div className="start-action">
             <button className="primary-btn" onClick={() => startCamera()}>
               Open camera
@@ -103,22 +100,22 @@ function App() {
         </div>
       )
     }
-    if (ringStatus === 'error') {
+    if (jewelryStatus === 'error') {
       return (
         <div className="stage-message" role="alert">
-          <p>The ring didn’t load. Check your connection, then reload the page.</p>
+          <p>The jewelry didn’t load. Check your connection, then reload the page.</p>
           <button className="primary-btn" onClick={() => window.location.reload()}>
             Reload page
           </button>
         </div>
       )
     }
-    if (!isCameraOn || detectionStatus === 'loading' || ringStatus === 'loading') {
+    if (!isCameraOn || detectionStatus === 'loading' || jewelryStatus === 'loading') {
       return (
         <LoadingSteps
           steps={[
             { label: 'Camera', isDone: isCameraOn },
-            { label: 'Ring', isDone: ringStatus === 'ready' },
+            { label: 'Jewelry', isDone: jewelryStatus === 'ready' },
             { label: 'Hand tracking', isDone: detectionStatus === 'ready' },
           ]}
         />
@@ -126,7 +123,11 @@ function App() {
     }
     return (
       <p className="stage-hint" role="status">
-        {isHandVisible ? '' : 'Show your hand to the camera'}
+        {isHandVisible
+          ? ''
+          : isBraceletOn
+            ? 'Show your hand and wrist to the camera'
+            : 'Show your hand to the camera'}
       </p>
     )
   }
@@ -163,14 +164,14 @@ function App() {
               className="stage-layer"
             />
           )}
-          {isRingVisible && (
-            <ErrorBoundary onError={handleRingError}>
+          {isJewelryVisible && (
+            <ErrorBoundary onError={handleJewelryError}>
               <Suspense fallback={null}>
-                <RingRenderer
+                <JewelryRenderer
                   className={isCameraOn ? 'stage-layer' : 'stage-layer is-hidden'}
                   handStore={handStore}
-                  rings={rings}
-                  onReady={handleRingReady}
+                  placements={placements}
+                  onReady={handleJewelryReady}
                 />
               </Suspense>
             </ErrorBoundary>
@@ -183,17 +184,17 @@ function App() {
       </div>
 
       <div className="controls">
-        <RingFitting rings={rings} onChange={setRings} size="compact" />
+        <JewelryFitting placements={placements} onChange={setPlacements} size="compact" />
         <div className="tools">
           <button
             className="tool-btn"
-            aria-pressed={isRingVisible}
-            // Hiding the ring unmounts it, so let it finish loading first
-            disabled={ringStatus !== 'ready'}
-            onClick={() => setIsRingVisible(!isRingVisible)}
+            aria-pressed={isJewelryVisible}
+            // Hiding the jewelry unmounts it, so let it finish loading first
+            disabled={jewelryStatus !== 'ready'}
+            onClick={() => setIsJewelryVisible(!isJewelryVisible)}
           >
             <Icon name="ring" />
-            Show rings
+            Show jewelry
           </button>
           <button
             className="tool-btn"
