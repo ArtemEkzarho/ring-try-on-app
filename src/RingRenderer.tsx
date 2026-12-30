@@ -6,7 +6,7 @@ import * as THREE from 'three'
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import ringModelUrl from './assets/ring.glb?url'
-import { getRingTransform, type Landmark } from './ringTransform'
+import { getRingTransform, type Finger, type Landmark } from './ringTransform'
 
 // Geometry of ring.glb: the finger hole runs along X and is off-centre
 const MODEL_HOLE_AXIS = new THREE.Vector3(1, 0, 0)
@@ -20,7 +20,15 @@ const FINGER_LENGTH = 40
 // Smoothing factor (lower = smoother but more lag)
 const SMOOTHING = 0.3
 
-function RingModel({ landmarks }: { landmarks: Landmark[] }) {
+interface RingProps {
+  /** The hand to put the ring on; nothing is drawn without one */
+  landmarks?: Landmark[]
+  finger: Finger
+  /** Called once the ring model is loaded */
+  onReady: () => void
+}
+
+function RingModel({ landmarks, finger, onReady }: RingProps) {
   const groupRef = useRef<THREE.Group>(null)
   const targetRef = useRef<{
     position: THREE.Vector3
@@ -56,18 +64,32 @@ function RingModel({ landmarks }: { landmarks: Landmark[] }) {
   }, [gltf])
 
   useEffect(() => {
-    const { position, direction, fingerWidth } = getRingTransform(landmarks, viewport)
+    onReady()
+  }, [onReady])
+
+  useEffect(() => {
+    if (!landmarks) {
+      targetRef.current = null
+      return
+    }
+    const { position, direction, fingerWidth } = getRingTransform(landmarks, viewport, finger)
     targetRef.current = {
       position,
       quaternion: new THREE.Quaternion().setFromUnitVectors(MODEL_HOLE_AXIS, direction),
       scale: fingerWidth / MODEL_HOLE_DIAMETER,
     }
-  }, [landmarks, viewport])
+  }, [landmarks, viewport, finger])
 
   useFrame(() => {
     const group = groupRef.current
     const target = targetRef.current
-    if (!group || !target) return
+    if (!group) return
+
+    group.visible = target !== null
+    if (!target) {
+      isPlacedRef.current = false
+      return
+    }
 
     // Jump straight onto the finger the first time, then follow it smoothly
     const alpha = isPlacedRef.current ? SMOOTHING : 1
@@ -79,7 +101,7 @@ function RingModel({ landmarks }: { landmarks: Landmark[] }) {
   })
 
   return (
-    <group ref={groupRef}>
+    <group ref={groupRef} visible={false}>
       {/* Invisible finger: fills only the depth buffer, hiding the far side of the ring */}
       <mesh rotation={[0, 0, Math.PI / 2]} renderOrder={-1}>
         <cylinderGeometry args={[FINGER_RADIUS, FINGER_RADIUS, FINGER_LENGTH, 48]} />
@@ -90,14 +112,7 @@ function RingModel({ landmarks }: { landmarks: Landmark[] }) {
   )
 }
 
-interface RingRendererProps {
-  className?: string
-  handLandmarks?: Array<Array<{ x: number; y: number; z: number }>>
-}
-
-export function RingRenderer({ className, handLandmarks }: RingRendererProps) {
-  const landmarks = handLandmarks?.[0]
-
+export function RingRenderer({ className, ...ring }: RingProps & { className?: string }) {
   return (
     <div className={className}>
       <Canvas
@@ -155,17 +170,9 @@ export function RingRenderer({ className, handLandmarks }: RingRendererProps) {
         </Environment>
 
         {/* Render ring with hand tracking data */}
-        {landmarks ? (
-          <Suspense fallback={null}>
-            <RingModel landmarks={landmarks} />
-          </Suspense>
-        ) : (
-          /* Show centered ring when no hand detected */
-          <mesh position={[0, 0, 0]} scale={0.15}>
-            <torusGeometry args={[1, 0.3, 16, 32]} />
-            <meshStandardMaterial color={0xffd700} metalness={0.95} roughness={0.15} />
-          </mesh>
-        )}
+        <Suspense fallback={null}>
+          <RingModel {...ring} />
+        </Suspense>
 
         {/* Post-processing for realism */}
         <EffectComposer>

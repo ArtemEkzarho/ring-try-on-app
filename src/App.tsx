@@ -1,105 +1,205 @@
-import { useState, type CSSProperties, type SyntheticEvent } from 'react'
-import { RingRenderer } from './RingRenderer'
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useState,
+  type CSSProperties,
+  type SyntheticEvent,
+} from 'react'
+import { ErrorBoundary } from './ErrorBoundary'
+import { FingerPicker } from './FingerPicker'
+import { Icon } from './Icon'
+import { LoadingSteps } from './LoadingSteps'
+import type { Finger } from './ringTransform'
 import { useCamera } from './useCamera'
 import { useHandDetection } from './useHandDetection'
 
+// three.js is most of the bundle, so the start screen doesn't wait for it
+const RingRenderer = lazy(() =>
+  import('./RingRenderer').then((module) => ({ default: module.RingRenderer }))
+)
+
 function App() {
-  const { toggleCamera, switchCamera, cameraError, isCameraOn, facingMode, videoRef } = useCamera()
-  const [isHandDetectionEnabled, setIsHandDetectionEnabled] = useState(false)
-  const [isRingVisible, setIsRingVisible] = useState(false)
-  const [videoDimensions, setVideoDimensions] = useState({ width: 0, height: 0 })
-  const hasVideoDimensions = videoDimensions.width > 0 && videoDimensions.height > 0
-  const { canvasRef, handsDetected, handLandmarks } = useHandDetection(
+  const {
     videoRef,
-    isHandDetectionEnabled && isCameraOn
-  )
+    status: cameraStatus,
+    facingMode,
+    canSwitch,
+    startCamera,
+    stopCamera,
+    switchCamera,
+  } = useCamera()
+  const [finger, setFinger] = useState<Finger>('ring')
+  const [isRingVisible, setIsRingVisible] = useState(true)
+  const [arePointsVisible, setArePointsVisible] = useState(false)
+  const [ringStatus, setRingStatus] = useState<'loading' | 'ready' | 'error'>('loading')
+  const [videoDimensions, setVideoDimensions] = useState({ width: 1280, height: 720 })
+
+  const isCameraOn = cameraStatus === 'on'
+  // Loads alongside the permission prompt and survives switching cameras
+  const isDetectionEnabled = isCameraOn || cameraStatus === 'starting'
+  const {
+    canvasRef,
+    status: detectionStatus,
+    handLandmarks,
+    retry: retryDetection,
+  } = useHandDetection(videoRef, isDetectionEnabled)
+  const landmarks = isCameraOn ? handLandmarks[0] : undefined
+
+  const handleRingReady = useCallback(() => setRingStatus('ready'), [])
+  const handleRingError = useCallback(() => setRingStatus('error'), [])
 
   const updateVideoDimensions = (event: SyntheticEvent<HTMLVideoElement>) => {
     const { videoWidth, videoHeight } = event.currentTarget
-    setVideoDimensions({ width: videoWidth, height: videoHeight })
+    if (videoWidth && videoHeight) setVideoDimensions({ width: videoWidth, height: videoHeight })
   }
 
-  const toggleHandDetection = () => {
-    setIsHandDetectionEnabled(!isHandDetectionEnabled)
+  if (cameraStatus === 'off') {
+    return (
+      <main className="start-screen">
+        <div className="start-intro">
+          <h1 className="start-title">Try the ring on your own hand</h1>
+          <p className="start-text">Pick a finger, then point your camera at your hand.</p>
+        </div>
+        <FingerPicker value={finger} onChange={setFinger} size="large" />
+        <div className="start-action">
+          <button className="primary-btn" onClick={() => startCamera()}>
+            Open camera
+          </button>
+          <p className="start-note">Video is processed on your device and never uploaded.</p>
+        </div>
+      </main>
+    )
   }
 
-  const toggleRing = () => {
-    setIsRingVisible(!isRingVisible)
+  const renderMessage = () => {
+    if (cameraStatus === 'error') {
+      return (
+        <div className="stage-message" role="alert">
+          <p>
+            The camera didn’t open. Allow camera access in your browser settings, then try again.
+          </p>
+          <button className="primary-btn" onClick={() => startCamera()}>
+            Try again
+          </button>
+        </div>
+      )
+    }
+    if (detectionStatus === 'error') {
+      return (
+        <div className="stage-message" role="alert">
+          <p>Hand tracking didn’t load. Check your connection, then try again.</p>
+          <button className="primary-btn" onClick={retryDetection}>
+            Try again
+          </button>
+        </div>
+      )
+    }
+    if (ringStatus === 'error') {
+      return (
+        <div className="stage-message" role="alert">
+          <p>The ring didn’t load. Check your connection, then reload the page.</p>
+          <button className="primary-btn" onClick={() => window.location.reload()}>
+            Reload page
+          </button>
+        </div>
+      )
+    }
+    if (!isCameraOn || detectionStatus === 'loading' || ringStatus === 'loading') {
+      return (
+        <LoadingSteps
+          steps={[
+            { label: 'Camera', isDone: isCameraOn },
+            { label: 'Ring', isDone: ringStatus === 'ready' },
+            { label: 'Hand tracking', isDone: detectionStatus === 'ready' },
+          ]}
+        />
+      )
+    }
+    return (
+      <p className="stage-hint" role="status">
+        {landmarks ? '' : 'Show your hand to the camera'}
+      </p>
+    )
   }
 
   return (
-    <div className="app-container">
-      <header className="app-header">
-        <h1 className="app-title">Ring Try-On</h1>
-        {isCameraOn && isHandDetectionEnabled && (
-          <p className="hand-status">{`Hands detected: ${handsDetected}`}</p>
-        )}
-      </header>
-
+    <main className="try-on">
       <div className="camera-container">
-        {cameraError ? (
-          <div className="camera-error">{cameraError}</div>
-        ) : isCameraOn ? (
-          <div
-            className="video-stage"
-            style={
-              hasVideoDimensions
-                ? ({
-                    '--video-aspect': videoDimensions.width / videoDimensions.height,
-                  } as CSSProperties)
-                : undefined
-            }
-          >
+        <div
+          className={facingMode === 'user' ? 'video-stage is-mirrored' : 'video-stage'}
+          style={
+            { '--video-aspect': videoDimensions.width / videoDimensions.height } as CSSProperties
+          }
+        >
+          {isCameraOn && (
             <video
               ref={videoRef}
               autoPlay
               playsInline
               muted
-              className="camera-video"
+              className="stage-layer"
               onLoadedMetadata={updateVideoDimensions}
               onResize={updateVideoDimensions}
             />
-            {isHandDetectionEnabled && (
-              <canvas
-                ref={canvasRef}
-                width={videoDimensions.width}
-                height={videoDimensions.height}
-                className="hand-canvas"
-              />
-            )}
-            {isRingVisible && hasVideoDimensions && (
-              <RingRenderer className="ring-renderer" handLandmarks={handLandmarks} />
-            )}
-          </div>
-        ) : (
-          <div className="camera-off">
-            <p>Camera is off</p>
-          </div>
-        )}
+          )}
+          {arePointsVisible && (
+            <canvas
+              ref={canvasRef}
+              width={videoDimensions.width}
+              height={videoDimensions.height}
+              className="stage-layer"
+            />
+          )}
+          {isRingVisible && (
+            <ErrorBoundary onError={handleRingError}>
+              <Suspense fallback={null}>
+                <RingRenderer
+                  className="stage-layer"
+                  landmarks={landmarks}
+                  finger={finger}
+                  onReady={handleRingReady}
+                />
+              </Suspense>
+            </ErrorBoundary>
+          )}
+        </div>
+        {renderMessage()}
+        <button className="close-btn" onClick={stopCamera} aria-label="Close camera">
+          <Icon name="close" />
+        </button>
       </div>
 
       <div className="controls">
-        <button onClick={toggleCamera} className="camera-toggle-btn">
-          {isCameraOn ? 'Turn Off Camera' : 'Turn On Camera'}
-        </button>
-
-        {isCameraOn && (
-          <>
-            <button onClick={switchCamera} className="camera-switch-btn">
-              Switch to {facingMode === 'user' ? 'Back' : 'Front'} Camera
+        <FingerPicker value={finger} onChange={setFinger} size="compact" />
+        <div className="tools">
+          <button
+            className="tool-btn"
+            aria-pressed={isRingVisible}
+            // Hiding the ring unmounts it, so let it finish loading first
+            disabled={ringStatus !== 'ready'}
+            onClick={() => setIsRingVisible(!isRingVisible)}
+          >
+            <Icon name="ring" />
+            Show ring
+          </button>
+          <button
+            className="tool-btn"
+            aria-pressed={arePointsVisible}
+            onClick={() => setArePointsVisible(!arePointsVisible)}
+          >
+            <Icon name="points" />
+            Hand points
+          </button>
+          {canSwitch && (
+            <button className="tool-btn" disabled={!isCameraOn} onClick={switchCamera}>
+              <Icon name="flip" />
+              Flip camera
             </button>
-
-            <button onClick={toggleHandDetection} className="hand-detection-btn">
-              {isHandDetectionEnabled ? 'Disable' : 'Enable'} Hand Detection
-            </button>
-
-            <button onClick={toggleRing} className="ring-toggle-btn">
-              {isRingVisible ? 'Hide' : 'Show'} Ring
-            </button>
-          </>
-        )}
+          )}
+        </div>
       </div>
-    </div>
+    </main>
   )
 }
 

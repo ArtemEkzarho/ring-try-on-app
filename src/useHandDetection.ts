@@ -46,12 +46,16 @@ const drawHands = (canvas: HTMLCanvasElement, hands: NormalizedLandmark[][]) => 
   }
 }
 
+type DetectionStatus = 'loading' | 'ready' | 'error'
+
 export const useHandDetection = (
   videoRef: React.RefObject<HTMLVideoElement | null>,
   isEnabled: boolean
 ) => {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const [handLandmarks, setHandLandmarks] = useState<HandLandmarkerResult['landmarks']>([])
+  const [status, setStatus] = useState<DetectionStatus>('loading')
+  const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
     if (!isEnabled) return
@@ -72,9 +76,15 @@ export const useHandDetection = (
         video.currentTime !== lastVideoTime
       ) {
         lastVideoTime = video.currentTime
-        const { landmarks } = handLandmarker.detectForVideo(video, performance.now())
-        setHandLandmarks(landmarks)
-        if (canvasRef.current) drawHands(canvasRef.current, landmarks)
+        try {
+          const { landmarks } = handLandmarker.detectForVideo(video, performance.now())
+          setHandLandmarks(landmarks)
+          if (canvasRef.current) drawHands(canvasRef.current, landmarks)
+        } catch (err) {
+          console.error('Hand detection error:', err)
+          setStatus('error')
+          return
+        }
       }
 
       animationFrame = requestAnimationFrame(detectHands)
@@ -89,9 +99,12 @@ export const useHandDetection = (
           return
         }
         handLandmarker = landmarker
+        setStatus('ready')
         detectHands()
       } catch (err) {
+        if (isStopped) return
         console.error('Hand detection error:', err)
+        setStatus('error')
       }
     }
 
@@ -102,12 +115,14 @@ export const useHandDetection = (
       cancelAnimationFrame(animationFrame)
       handLandmarker?.close()
       setHandLandmarks([])
+      setStatus('loading')
     }
-  }, [isEnabled, videoRef])
+  }, [isEnabled, videoRef, attempt])
 
   return {
     canvasRef,
-    handsDetected: handLandmarks.length,
+    status,
     handLandmarks,
+    retry: () => setAttempt((current) => current + 1),
   }
 }

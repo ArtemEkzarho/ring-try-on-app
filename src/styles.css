@@ -1,66 +1,18 @@
-/* ========================
-   Design System
-   ======================== */
-
-/* Color Palette */
+/* Velvet ring box: deep green lining, ivory text, one gold accent */
 :root {
-  /* Primary Colors */
-  --color-primary: #6366f1;
-  --color-primary-dark: #4f46e5;
-  --color-primary-light: #818cf8;
+  --velvet: #0f2a24;
+  --velvet-raised: #1a3d34;
+  --velvet-line: #35594e;
+  --ivory: #f5f0e3;
+  --ivory-muted: #b3c6bb;
+  --gold: #e6bc5c;
+  --gold-shade: #a97a24;
 
-  /* Neutral Colors */
-  --color-bg-primary: #f5f5f5;
-  --color-bg-secondary: #ffffff;
-  --color-bg-dark: #000000;
+  --font-display: 'Marcellus', Georgia, serif;
+  --font-ui: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 
-  /* Text Colors */
-  --color-text-primary: #333333;
-  --color-text-secondary: #666666;
-  --color-text-light: #ffffff;
-
-  /* Border & Shadow */
-  --color-border: #e0e0e0;
-  --shadow-sm: 0 2px 4px rgba(0, 0, 0, 0.1);
-  --shadow-md: 0 4px 6px rgba(0, 0, 0, 0.1);
-  --shadow-lg: 0 8px 16px rgba(0, 0, 0, 0.15);
-
-  /* Spacing Scale */
-  --spacing-xs: 8px;
-  --spacing-sm: 12px;
-  --spacing-md: 20px;
-  --spacing-lg: 32px;
-  --spacing-xl: 40px;
-  --spacing-2xl: 64px;
-
-  /* Typography Scale */
-  --font-size-sm: 0.875rem;
-  --font-size-base: 1rem;
-  --font-size-lg: 1.125rem;
-  --font-size-xl: 1.5rem;
-  --font-size-2xl: 2rem;
-  --font-size-3xl: 2.5rem;
-
-  --font-weight-normal: 400;
-  --font-weight-medium: 500;
-  --font-weight-semibold: 600;
-  --font-weight-bold: 700;
-
-  /* Border Radius */
-  --radius-sm: 6px;
-  --radius-md: 12px;
-  --radius-lg: 16px;
-  --radius-full: 9999px;
-
-  /* Transitions */
-  --transition-fast: 150ms ease-in-out;
-  --transition-base: 200ms ease-in-out;
-  --transition-slow: 300ms ease-in-out;
+  color-scheme: dark;
 }
-
-/* ========================
-   Base Styles
-   ======================== */
 
 * {
   margin: 0;
@@ -70,97 +22,212 @@
 }
 
 html {
-  /* Prevent text size adjustment on orientation change */
   -webkit-text-size-adjust: 100%;
-  /* Enable smooth scrolling */
-  scroll-behavior: smooth;
 }
 
 body {
-  font-family:
-    -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen', 'Ubuntu', 'Cantarell',
-    'Fira Sans', 'Droid Sans', 'Helvetica Neue', sans-serif;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-  color: var(--color-text-primary);
-  font-size: var(--font-size-base);
+  font-family: var(--font-ui);
+  font-size: 1rem;
   line-height: 1.5;
+  color: var(--ivory);
+  background: var(--velvet);
   /* Prevent pull-to-refresh on mobile */
   overscroll-behavior-y: contain;
-  /* Fix iOS Safari bottom bar issues */
-  min-height: 100vh;
-  min-height: -webkit-fill-available;
 }
 
-/* ========================
-   Layout Components
-   ======================== */
+button {
+  font: inherit;
+  color: inherit;
+  border: none;
+  cursor: pointer;
+  touch-action: manipulation;
+}
 
-.app-container {
+:focus-visible,
+.finger input:focus-visible ~ .finger-label {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.icon {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.primary-btn {
+  min-height: 52px;
+  padding: 0 32px;
+  border-radius: 26px;
+  background: var(--gold);
+  color: var(--velvet);
+  font-weight: 600;
+}
+
+.primary-btn:active {
+  background: #f1cd78;
+}
+
+/* ---------- Start screen ---------- */
+
+.start-screen {
+  min-height: 100vh;
+  min-height: 100dvh;
+  max-width: 480px;
+  margin: 0 auto;
+  padding: max(40px, env(safe-area-inset-top)) 24px max(24px, env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 32px;
+}
+
+.start-title {
+  font-family: var(--font-display);
+  font-size: clamp(2.125rem, 10vw, 3rem);
+  font-weight: 400;
+  line-height: 1.1;
+  text-wrap: balance;
+}
+
+.start-text {
+  margin-top: 12px;
+  color: var(--ivory-muted);
+}
+
+.start-action {
+  display: grid;
+  gap: 12px;
+  text-align: center;
+}
+
+.start-note {
+  font-size: 0.8125rem;
+  color: var(--ivory-muted);
+}
+
+/* ---------- Finger picker ---------- */
+
+.finger-picker {
+  --finger-height: 60px;
+  border: none;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.finger-picker-large {
+  --finger-height: clamp(150px, 32vh, 260px);
+  gap: 10px;
+}
+
+.finger {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: flex-start;
-  min-height: 100vh;
-  min-height: -webkit-fill-available;
-  padding: var(--spacing-sm);
-  background-color: var(--color-bg-primary);
-  width: 100%;
-  max-width: 100%;
-  overflow-x: hidden;
+  justify-content: flex-end;
+  gap: 6px;
+  min-height: calc(var(--finger-height) + 26px);
+  cursor: pointer;
 }
 
-.app-header {
-  text-align: center;
-  margin-bottom: var(--spacing-md);
-  width: 100%;
+.finger-shape {
+  --length: 1;
+  position: relative;
+  width: min(100%, var(--finger-height) * 0.42);
+  height: calc(var(--finger-height) * var(--length));
+  border-radius: 999px 999px 0 0;
+  background: linear-gradient(var(--velvet-line), var(--velvet-raised));
+  transition: background-color 200ms;
 }
 
-.app-title {
-  font-size: var(--font-size-2xl);
-  margin: var(--spacing-sm) 0;
-  color: var(--color-text-primary);
-  font-weight: var(--font-weight-semibold);
-  letter-spacing: -0.02em;
+.finger-thumb .finger-shape {
+  --length: 0.6;
+}
+.finger-index .finger-shape {
+  --length: 0.88;
+}
+.finger-ring .finger-shape {
+  --length: 0.92;
+}
+.finger-pinky .finger-shape {
+  --length: 0.7;
 }
 
-/* Tablet and up */
-@media (min-width: 768px) {
-  .app-container {
-    padding: var(--spacing-md);
-  }
-
-  .app-header {
-    margin-bottom: var(--spacing-xl);
-  }
-
-  .app-title {
-    font-size: var(--font-size-3xl);
-    margin: var(--spacing-md) 0 var(--spacing-xl) 0;
-  }
+/* The gold band slides down onto the chosen finger */
+.finger-shape::after {
+  content: '';
+  position: absolute;
+  inset: auto -3px calc(var(--finger-height) * 0.16);
+  height: max(8px, var(--finger-height) * 0.09);
+  border-radius: 4px;
+  background: linear-gradient(
+    90deg,
+    var(--gold-shade),
+    var(--gold) 30%,
+    #fff1c4 45%,
+    var(--gold) 60%,
+    var(--gold-shade)
+  );
+  opacity: 0;
+  transform: translateY(calc(var(--finger-height) * -0.25));
+  transition:
+    transform 260ms cubic-bezier(0.2, 0.8, 0.3, 1),
+    opacity 160ms;
 }
 
-/* ========================
-   Camera Component
-   ======================== */
+.finger input:checked + .finger-shape {
+  background: var(--ivory);
+}
+
+.finger input:checked + .finger-shape::after {
+  opacity: 1;
+  transform: none;
+}
+
+.finger-label {
+  font-size: 0.8125rem;
+  line-height: 20px;
+  border-radius: 4px;
+  color: var(--ivory-muted);
+}
+
+.finger input:checked ~ .finger-label {
+  color: var(--ivory);
+  font-weight: 600;
+}
+
+/* ---------- Try-on screen ---------- */
+
+.try-on {
+  height: 100vh;
+  height: 100dvh;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+}
 
 .camera-container {
   position: relative;
-  width: 100%;
-  max-width: 100%;
-  background-color: var(--color-bg-dark);
-  border-radius: var(--radius-sm);
   overflow: hidden;
-  box-shadow: var(--shadow-md);
-  aspect-ratio: 4 / 3;
+  background: #081814;
   container-type: size;
-  display: flex;
-  align-items: center;
-  justify-content: center;
 }
 
-/* Has the exact shape of the video, so everything layered on it lines up with the frame.
-   Covers the container on mobile, fits inside it on larger screens. */
+/* Has the exact shape of the video, so everything layered on it lines up with the frame */
 .video-stage {
   --video-aspect: 1.7778;
   position: absolute;
@@ -171,227 +238,269 @@ body {
   aspect-ratio: var(--video-aspect);
 }
 
-.camera-video {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  display: block;
-  /* Prevent video controls on mobile */
-  -webkit-user-select: none;
-  user-select: none;
+.video-stage.is-mirrored {
+  transform: translate(-50%, -50%) scaleX(-1);
 }
 
-.hand-canvas {
+.stage-layer {
   position: absolute;
-  top: 0;
-  left: 0;
+  inset: 0;
   width: 100%;
   height: 100%;
   pointer-events: none;
-  z-index: 10;
 }
 
-.ring-renderer {
+.close-btn {
   position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-  z-index: 15;
+  top: max(12px, env(safe-area-inset-top));
+  right: max(12px, env(safe-area-inset-right));
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: rgb(15 42 36 / 0.8);
 }
 
-.camera-error {
-  padding: var(--spacing-lg);
-  text-align: center;
-  color: var(--color-text-light);
-  background-color: var(--color-text-primary);
-  font-size: var(--font-size-sm);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 200px;
-}
-
-/* Tablet and up */
-@media (min-width: 768px) {
-  .camera-container {
-    max-width: 640px;
-    border-radius: var(--radius-md);
-  }
-
-  .video-stage {
-    width: min(100cqw, 100cqh * var(--video-aspect));
-  }
-
-  .camera-error {
-    padding: var(--spacing-xl);
-    font-size: var(--font-size-base);
-  }
-}
-
-.camera-off {
-  padding: var(--spacing-lg);
-  text-align: center;
-  color: var(--color-text-secondary);
-  background-color: var(--color-bg-primary);
-  font-size: var(--font-size-base);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 200px;
-  height: 100%;
-  width: 100%;
-}
-
-/* ========================
-   Button Component
-   ======================== */
-
-.controls {
+.stage-message {
+  position: absolute;
+  inset: 0;
+  padding: 24px;
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-sm);
-  margin-top: var(--spacing-lg);
-  width: 100%;
-  max-width: 100%;
   align-items: center;
+  justify-content: center;
+  gap: 24px;
+  text-align: center;
+  background: rgb(8 24 20 / 0.78);
 }
 
-.camera-toggle-btn,
-.camera-switch-btn,
-.hand-detection-btn,
-.ring-toggle-btn {
-  padding: var(--spacing-sm) var(--spacing-lg);
-  font-size: var(--font-size-base);
-  font-weight: var(--font-weight-medium);
-  color: var(--color-text-light);
-  border: none;
-  border-radius: var(--radius-md);
-  cursor: pointer;
-  transition:
-    background-color var(--transition-base),
-    transform var(--transition-fast);
-  min-width: 180px;
-  font-family: inherit;
-  -webkit-tap-highlight-color: transparent;
-  width: 100%;
-  max-width: 280px;
+.stage-message p {
+  max-width: 32ch;
+  text-wrap: balance;
 }
 
-.camera-toggle-btn {
-  background-color: var(--color-primary);
-}
-
-.camera-toggle-btn:hover {
-  background-color: var(--color-primary-dark);
-}
-
-.camera-switch-btn {
-  background-color: var(--color-text-secondary);
-}
-
-.camera-switch-btn:hover {
-  background-color: var(--color-text-primary);
-}
-
-.hand-detection-btn {
-  background-color: #10b981;
-}
-
-.hand-detection-btn:hover {
-  background-color: #059669;
-}
-
-.ring-toggle-btn {
-  background-color: #8b5cf6;
-}
-
-.ring-toggle-btn:hover {
-  background-color: #7c3aed;
-}
-
-.camera-toggle-btn:active,
-.camera-switch-btn:active,
-.hand-detection-btn:active,
-.ring-toggle-btn:active {
-  transform: scale(0.98);
-}
-
-/* Hand status indicator */
-.hand-status {
-  margin-top: var(--spacing-xs);
-  font-size: var(--font-size-sm);
-  color: var(--color-text-secondary);
-  font-weight: var(--font-weight-medium);
-}
-
-/* Tablet and up */
-@media (min-width: 768px) {
-  .controls {
-    flex-direction: row;
-    gap: var(--spacing-md);
-    max-width: 640px;
-    justify-content: center;
-    flex-wrap: wrap;
-  }
-
-  .camera-toggle-btn,
-  .camera-switch-btn,
-  .hand-detection-btn,
-  .ring-toggle-btn {
-    padding: var(--spacing-md) var(--spacing-xl);
-    font-size: var(--font-size-lg);
-    min-width: 200px;
-    width: auto;
-    max-width: none;
-  }
-}
-
-/* ========================
-   Utility Classes
-   ======================== */
-
-.text-center {
+.stage-hint {
+  position: absolute;
+  left: 50%;
+  bottom: 20px;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100% - 32px);
+  padding: 8px 18px;
+  border-radius: 20px;
+  background: rgb(15 42 36 / 0.88);
   text-align: center;
 }
 
-.text-primary {
-  color: var(--color-primary);
+.stage-hint:empty {
+  padding: 0;
 }
 
-.text-secondary {
-  color: var(--color-text-secondary);
+/* A gold band turning around its own axis */
+.ring-spinner {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  border: 7px solid var(--gold);
+  border-left-color: var(--gold-shade);
+  border-right-color: #fff1c4;
+  animation: turn 1.8s linear infinite;
 }
 
-.mt-sm {
-  margin-top: var(--spacing-sm);
-}
-.mt-md {
-  margin-top: var(--spacing-md);
-}
-.mt-lg {
-  margin-top: var(--spacing-lg);
-}
-
-.mb-sm {
-  margin-bottom: var(--spacing-sm);
-}
-.mb-md {
-  margin-bottom: var(--spacing-md);
-}
-.mb-lg {
-  margin-bottom: var(--spacing-lg);
+@keyframes turn {
+  from {
+    transform: perspective(300px) rotateY(0);
+  }
+  to {
+    transform: perspective(300px) rotateY(360deg);
+  }
 }
 
-.p-sm {
-  padding: var(--spacing-sm);
+.loading-steps {
+  list-style: none;
+  display: grid;
+  gap: 6px;
+  text-align: left;
 }
-.p-md {
-  padding: var(--spacing-md);
+
+.loading-step {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--ivory-muted);
 }
-.p-lg {
-  padding: var(--spacing-lg);
+
+.loading-step::before {
+  content: '';
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid var(--ivory-muted);
+  animation: pulse 1.2s ease-in-out infinite alternate;
+}
+
+.loading-step.is-done {
+  color: var(--ivory);
+}
+
+.loading-step.is-done::before {
+  border-color: var(--gold);
+  background: var(--gold);
+  animation: none;
+}
+
+@keyframes pulse {
+  to {
+    opacity: 0.3;
+  }
+}
+
+.controls {
+  padding: 16px max(16px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom))
+    max(16px, env(safe-area-inset-left));
+  display: grid;
+  gap: 12px;
+}
+
+.controls .finger-picker {
+  width: 100%;
+  max-width: 420px;
+  margin: 0 auto;
+}
+
+.tools {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+}
+
+.tool-btn {
+  flex: 1;
+  max-width: 132px;
+  min-height: 60px;
+  padding: 6px 4px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  border-radius: 14px;
+  background: var(--velvet-raised);
+  color: var(--ivory-muted);
+  font-size: 0.8125rem;
+  line-height: 1.3;
+}
+
+.tool-btn[aria-pressed='true'] {
+  color: var(--ivory);
+}
+
+.tool-btn[aria-pressed='true'] .icon {
+  color: var(--gold);
+}
+
+.tool-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* Phone on its side, and larger screens: controls move next to the camera */
+@media (min-width: 900px), (orientation: landscape) and (max-height: 520px) {
+  .try-on {
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr) clamp(260px, 30vw, 360px);
+  }
+
+  .controls {
+    align-content: center;
+    gap: 24px;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 520px) {
+  .start-screen {
+    max-width: none;
+    padding-block: 16px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px 40px;
+    align-content: center;
+  }
+
+  .start-title {
+    font-size: 1.875rem;
+  }
+
+  .start-screen .finger-picker {
+    --finger-height: 45vh;
+    grid-area: 1 / 2 / 3 / 3;
+    align-self: center;
+  }
+}
+
+@media (min-width: 900px) {
+  .try-on {
+    padding: 24px 0 24px 24px;
+  }
+
+  .camera-container {
+    border-radius: 20px;
+  }
+
+  .controls {
+    padding: 24px;
+  }
+
+  .controls .finger-picker {
+    --finger-height: 120px;
+  }
+
+  .start-screen {
+    max-width: 960px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 32px 72px;
+    align-content: center;
+  }
+
+  .start-screen .finger-picker {
+    --finger-height: 320px;
+    grid-area: 1 / 2 / 3 / 3;
+  }
+
+  .start-intro {
+    align-self: end;
+  }
+
+  .start-action {
+    align-content: start;
+    justify-items: start;
+    text-align: left;
+  }
+}
+
+@media (hover: hover) {
+  .primary-btn:hover {
+    background: #f1cd78;
+  }
+
+  .tool-btn:hover:not(:disabled) {
+    background: var(--velvet-line);
+  }
+
+  .finger:hover .finger-label {
+    color: var(--ivory);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 1ms !important;
+  }
+
+  .ring-spinner {
+    animation-duration: 6s;
+  }
 }
