@@ -5,7 +5,7 @@ import type { Language } from './settings'
 interface SpotTexts {
   label: string
   fullName: string
-  /** What is worn there, as the object of "flip" and "remove" */
+  /** What is worn there, as the object of "flip" */
   piece: string
 }
 
@@ -33,7 +33,14 @@ interface Texts {
   flipCamera: string
   whereToWear: string
   flip: string
-  remove: string
+  takePhoto: string
+  photo: string
+  share: string
+  save: string
+  copyLink: string
+  linkCopied: string
+  copyFailed: string
+  closePhoto: string
   addHint: string
   position: string
   onPhalanx: (phalanx: number, phalanxCount: number) => string
@@ -69,7 +76,14 @@ const uk: Texts = {
   flipCamera: 'Інша камера',
   whereToWear: 'Де носити прикраси',
   flip: 'Перевернути',
-  remove: 'Зняти',
+  takePhoto: 'Зробити фото',
+  photo: 'Фото з приміркою',
+  share: 'Поділитися',
+  save: 'Зберегти фото',
+  copyLink: 'Скопіювати посилання',
+  linkCopied: 'Посилання скопійовано',
+  copyFailed: 'Не вдалося скопіювати',
+  closePhoto: 'Закрити фото',
   addHint: 'Торкніться пальця або зап’ястя, щоб додати прикрасу',
   position: 'Положення',
   onPhalanx: (phalanx, phalanxCount) => `Фаланга ${phalanx} з ${phalanxCount}, рахуючи від долоні`,
@@ -127,7 +141,14 @@ const en: Texts = {
   flipCamera: 'Flip camera',
   whereToWear: 'Where to wear jewelry',
   flip: 'Flip',
-  remove: 'Remove',
+  takePhoto: 'Take a photo',
+  photo: 'Try-on photo',
+  share: 'Share',
+  save: 'Save photo',
+  copyLink: 'Copy link',
+  linkCopied: 'Link copied',
+  copyFailed: 'Copying failed',
+  closePhoto: 'Close photo',
   addHint: 'Tap a finger or the wrist to add jewelry',
   position: 'Position',
   onPhalanx: (phalanx, phalanxCount) =>

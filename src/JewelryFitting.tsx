@@ -21,13 +21,21 @@ interface JewelryFittingProps {
 export function JewelryFitting({ placements, onChange, size }: JewelryFittingProps) {
   const texts = useTexts()
   const [selectedSpot, setSelectedSpot] = useState(placements.at(-1)?.spot)
+  // Put on again, a piece looks the same, so two taps select it without losing anything
+  const [takenOff, setTakenOff] = useState<Partial<Record<Spot, Placement>>>({})
   const selected = placements.find(({ spot }) => spot === selectedSpot)
 
-  const selectSpot = (spot: Spot) => {
-    setSelectedSpot(spot)
-    if (!placements.some((placement) => placement.spot === spot)) {
+  const toggleSpot = (spot: Spot) => {
+    const worn = placements.find((placement) => placement.spot === spot)
+    if (worn) {
+      const remaining = placements.filter((placement) => placement !== worn)
+      setTakenOff({ ...takenOff, [spot]: worn })
+      onChange(remaining)
+      if (spot === selectedSpot) setSelectedSpot(remaining.at(-1)?.spot)
+    } else {
       // Most people match their metals
-      onChange([...placements, createPlacement(spot, selected?.metal)])
+      onChange([...placements, takenOff[spot] ?? createPlacement(spot, selected?.metal)])
+      setSelectedSpot(spot)
     }
   }
 
@@ -42,12 +50,6 @@ export function JewelryFitting({ placements, onChange, size }: JewelryFittingPro
     if (spot === 'wrist') return texts.upTheArm(Math.round(position * 100))
     const { phalanx, phalanxCount } = locateOnFinger(spot, position)
     return texts.onPhalanx(phalanx + 1, phalanxCount)
-  }
-
-  const removeSelected = () => {
-    const remaining = placements.filter(({ spot }) => spot !== selectedSpot)
-    onChange(remaining)
-    setSelectedSpot(remaining.at(-1)?.spot)
   }
 
   return (
@@ -66,7 +68,7 @@ export function JewelryFitting({ placements, onChange, size }: JewelryFittingPro
               style={
                 { '--band-height': getHeight(placement ?? createPlacement(id)) } as CSSProperties
               }
-              onClick={() => selectSpot(id)}
+              onClick={() => toggleSpot(id)}
             >
               <span className="spot-shape" />
             </button>
@@ -84,10 +86,6 @@ export function JewelryFitting({ placements, onChange, size }: JewelryFittingPro
               onClick={() => updateSelected({ isFlipped: !selected.isFlipped })}
             >
               {texts.flip}
-              <span className="visually-hidden"> {texts.spots[selected.spot].piece}</span>
-            </button>
-            <button className="text-btn" onClick={removeSelected}>
-              {texts.remove}
               <span className="visually-hidden"> {texts.spots[selected.spot].piece}</span>
             </button>
           </div>

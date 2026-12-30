@@ -1,6 +1,6 @@
 import { Environment, Lightformer } from '@react-three/drei'
 import { Canvas, useFrame, useLoader, useThree } from '@react-three/fiber'
-import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
+import { Suspense, useEffect, useMemo, useRef, useState, type Ref } from 'react'
 import * as THREE from 'three'
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
@@ -248,10 +248,16 @@ function Jewelry({ handStore, placements, onReady }: JewelryProps) {
   ))
 }
 
-export function JewelryRenderer({ className, ...jewelry }: JewelryProps & { className?: string }) {
+interface JewelryRendererProps extends JewelryProps {
+  className?: string
+  canvasRef?: Ref<HTMLCanvasElement>
+}
+
+export function JewelryRenderer({ className, canvasRef, ...jewelry }: JewelryRendererProps) {
   return (
     <div className={className}>
       <Canvas
+        ref={canvasRef}
         shadows
         frameloop="demand"
         orthographic
@@ -263,6 +269,7 @@ export function JewelryRenderer({ className, ...jewelry }: JewelryProps & { clas
         }}
         style={{ background: 'transparent' }}
         gl={{
+          // Photos are taken after the frame was drawn
           preserveDrawingBuffer: true,
           powerPreference: 'high-performance',
           antialias: true,

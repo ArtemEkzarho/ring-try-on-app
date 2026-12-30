@@ -76,14 +76,23 @@ button {
   stroke-linejoin: round;
 }
 
-.primary-btn {
+.primary-btn,
+.secondary-btn {
   min-height: 52px;
   padding: 0 32px;
+  display: inline-grid;
+  place-items: center;
+  text-decoration: none;
   border: 1px solid var(--ink);
   border-radius: var(--radius);
   background: var(--ink);
   color: var(--page);
   font-weight: 500;
+}
+
+.secondary-btn {
+  background: var(--page);
+  color: var(--ink);
 }
 
 .primary-btn:active {
@@ -470,7 +479,8 @@ button {
 .stage-hint {
   position: absolute;
   left: 50%;
-  bottom: 20px;
+  /* Above the shutter */
+  bottom: 92px;
   transform: translateX(-50%);
   width: max-content;
   max-width: calc(100% - 32px);
@@ -483,6 +493,69 @@ button {
 
 .stage-hint:empty {
   display: none;
+}
+
+.shutter-btn {
+  position: absolute;
+  left: 50%;
+  bottom: 16px;
+  width: 60px;
+  height: 60px;
+  margin-left: -30px;
+  border: 1px solid var(--ink);
+  border-radius: 50%;
+  background: var(--page);
+  box-shadow:
+    inset 0 0 0 4px var(--page),
+    inset 0 0 0 6px var(--ink);
+}
+
+.shutter-btn:active {
+  background: var(--ink);
+}
+
+.shutter-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* ---------- Photo ---------- */
+
+.photo-dialog {
+  width: fit-content;
+  max-width: calc(100vw - 32px);
+  max-height: none;
+  margin: auto;
+  border: 1px solid var(--ink);
+  border-radius: var(--radius);
+  background: var(--page);
+  color: var(--ink);
+  overflow: hidden;
+}
+
+.photo-dialog::backdrop {
+  background: rgb(0 0 0 / 0.7);
+}
+
+.photo-content {
+  display: grid;
+  justify-items: center;
+}
+
+/* Keeps its shape and leaves room for the buttons */
+.photo {
+  display: block;
+  max-width: 100%;
+  max-height: calc(100vh - 230px);
+  max-height: calc(100dvh - 230px);
+}
+
+.photo-actions {
+  width: 100%;
+  min-width: 260px;
+  padding: 16px;
+  display: grid;
+  gap: 8px;
 }
 
 /* A metal band turning around its own axis */
@@ -604,6 +677,19 @@ button {
 }
 
 @media (orientation: landscape) and (max-height: 520px) {
+  .photo-content {
+    grid-template-columns: auto 260px;
+  }
+
+  .photo {
+    max-width: calc(100vw - 294px);
+    max-height: calc(100dvh - 34px);
+  }
+
+  .photo-actions {
+    align-content: end;
+  }
+
   .start-screen {
     max-width: none;
     padding-block: 16px;

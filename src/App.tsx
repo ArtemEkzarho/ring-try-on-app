@@ -3,6 +3,7 @@ import {
   Suspense,
   useCallback,
   useEffect,
+  useRef,
   useState,
   type CSSProperties,
   type SyntheticEvent,
@@ -11,7 +12,9 @@ import { ErrorBoundary } from './ErrorBoundary'
 import { Icon } from './Icon'
 import { JewelryFitting } from './JewelryFitting'
 import { LoadingSteps } from './LoadingSteps'
+import { PhotoDialog, type Photo } from './PhotoDialog'
 import { SiteHeader } from './SiteHeader'
+import { takePhoto } from './takePhoto'
 import { TEXTS, TextsContext } from './texts'
 import { useCamera } from './useCamera'
 import { useHandDetection } from './useHandDetection'
@@ -36,6 +39,10 @@ function App() {
   } = useCamera()
   const [jewelryStatus, setJewelryStatus] = useState<'loading' | 'ready' | 'error'>('loading')
   const [videoDimensions, setVideoDimensions] = useState({ width: 1280, height: 720 })
+
+  const viewRef = useRef<HTMLDivElement>(null)
+  const jewelryCanvasRef = useRef<HTMLCanvasElement>(null)
+  const [photo, setPhoto] = useState<Photo | null>(null)
 
   const isBraceletOn = placements.some(({ spot }) => spot === 'wrist')
   const isCameraOn = cameraStatus === 'on'
@@ -62,6 +69,28 @@ function App() {
     const nextCamera = facingMode === 'user' ? 'environment' : 'user'
     updateSettings({ camera: nextCamera })
     startCamera(nextCamera)
+  }
+
+  const handleTakePhoto = async () => {
+    const layers = [frameCanvasRef.current, jewelryCanvasRef.current].filter(
+      (layer) => layer !== null
+    )
+    if (!viewRef.current || layers.length === 0) return
+    try {
+      const file = await takePhoto({
+        view: viewRef.current,
+        layers,
+        isMirrored: facingMode === 'user',
+      })
+      setPhoto({ file, url: URL.createObjectURL(file) })
+    } catch (err) {
+      console.error('Photo error:', err)
+    }
+  }
+
+  const closePhoto = () => {
+    if (photo) URL.revokeObjectURL(photo.url)
+    setPhoto(null)
   }
 
   useEffect(() => {
@@ -141,9 +170,18 @@ function App() {
       )
     }
     return (
-      <p className="stage-hint" role="status">
-        {isHandVisible ? '' : isBraceletOn ? texts.showHandAndWrist : texts.showHand}
-      </p>
+      <>
+        <p className="stage-hint" role="status">
+          {isHandVisible ? '' : isBraceletOn ? texts.showHandAndWrist : texts.showHand}
+        </p>
+        <button
+          className="shutter-btn"
+          disabled={!isHandVisible}
+          onClick={handleTakePhoto}
+          aria-label={texts.takePhoto}
+          title={texts.takePhoto}
+        />
+      </>
     )
   }
 
@@ -151,7 +189,7 @@ function App() {
     <TextsContext value={texts}>
       <main className="try-on">
         {header}
-        <div className="camera-container">
+        <div ref={viewRef} className="camera-container">
           <div
             className={facingMode === 'user' ? 'video-stage is-mirrored' : 'video-stage'}
             style={
@@ -188,6 +226,7 @@ function App() {
                     className={
                       isCameraOn && isJewelryVisible ? 'stage-layer' : 'stage-layer is-hidden'
                     }
+                    canvasRef={jewelryCanvasRef}
                     handStore={handStore}
                     placements={placements}
                     onReady={handleJewelryReady}
@@ -235,6 +274,7 @@ function App() {
             )}
           </div>
         </div>
+        {photo && <PhotoDialog photo={photo} onClose={closePhoto} />}
       </main>
     </TextsContext>
   )
