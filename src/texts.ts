@@ -31,6 +31,8 @@ interface Texts {
   showJewelry: string
   handPoints: string
   flipCamera: string
+  hidePanel: string
+  showPanel: string
   whereToWear: string
   flip: string
   takePhoto: string
@@ -43,6 +45,7 @@ interface Texts {
   closePhoto: string
   addHint: string
   position: string
+  turn: string
   onPhalanx: (phalanx: number, phalanxCount: number) => string
   upTheArm: (percent: number) => string
   metal: string
@@ -74,6 +77,8 @@ const uk: Texts = {
   showJewelry: 'Прикраси',
   handPoints: 'Точки руки',
   flipCamera: 'Інша камера',
+  hidePanel: 'Сховати панель',
+  showPanel: 'Показати панель',
   whereToWear: 'Де носити прикраси',
   flip: 'Перевернути',
   takePhoto: 'Зробити фото',
@@ -86,6 +91,7 @@ const uk: Texts = {
   closePhoto: 'Закрити фото',
   addHint: 'Торкніться пальця або зап’ястя, щоб додати прикрасу',
   position: 'Положення',
+  turn: 'Поворот',
   onPhalanx: (phalanx, phalanxCount) => `Фаланга ${phalanx} з ${phalanxCount}, рахуючи від долоні`,
   upTheArm: (percent) => `${percent}% вгору по руці`,
   metal: 'Метал',
@@ -139,6 +145,8 @@ const en: Texts = {
   showJewelry: 'Show jewelry',
   handPoints: 'Hand points',
   flipCamera: 'Flip camera',
+  hidePanel: 'Hide panel',
+  showPanel: 'Show panel',
   whereToWear: 'Where to wear jewelry',
   flip: 'Flip',
   takePhoto: 'Take a photo',
@@ -151,6 +159,7 @@ const en: Texts = {
   closePhoto: 'Close photo',
   addHint: 'Tap a finger or the wrist to add jewelry',
   position: 'Position',
+  turn: 'Turn',
   onPhalanx: (phalanx, phalanxCount) =>
     `Phalanx ${phalanx} of ${phalanxCount}, counting from the palm`,
   upTheArm: (percent) => `${percent}% up the arm`,

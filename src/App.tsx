@@ -17,6 +17,7 @@ import { SiteHeader } from './SiteHeader'
 import { takePhoto } from './takePhoto'
 import { TEXTS, TextsContext } from './texts'
 import { useCamera } from './useCamera'
+import { useGlide } from './useGlide'
 import { useHandDetection } from './useHandDetection'
 import { useSettings } from './useSettings'
 
@@ -27,7 +28,8 @@ const JewelryRenderer = lazy(() =>
 
 function App() {
   const [settings, updateSettings] = useSettings()
-  const { language, placements, isJewelryVisible, arePointsVisible, camera } = settings
+  const { language, placements, isJewelryVisible, arePointsVisible, isPanelVisible, camera } =
+    settings
   const texts = TEXTS[language]
   const {
     videoRef,
@@ -41,6 +43,8 @@ function App() {
   const [videoDimensions, setVideoDimensions] = useState({ width: 1280, height: 720 })
 
   const viewRef = useRef<HTMLDivElement>(null)
+  const stageRef = useRef<HTMLDivElement>(null)
+  const startGlide = useGlide(stageRef, isPanelVisible)
   const jewelryCanvasRef = useRef<HTMLCanvasElement>(null)
   const [photo, setPhoto] = useState<Photo | null>(null)
 
@@ -69,6 +73,11 @@ function App() {
     const nextCamera = facingMode === 'user' ? 'environment' : 'user'
     updateSettings({ camera: nextCamera })
     startCamera(nextCamera)
+  }
+
+  const togglePanel = () => {
+    startGlide()
+    updateSettings({ isPanelVisible: !isPanelVisible })
   }
 
   const handleTakePhoto = async () => {
@@ -187,10 +196,11 @@ function App() {
 
   return (
     <TextsContext value={texts}>
-      <main className="try-on">
+      <main className={isPanelVisible ? 'try-on' : 'try-on is-panel-hidden'}>
         {header}
         <div ref={viewRef} className="camera-container">
           <div
+            ref={stageRef}
             className={facingMode === 'user' ? 'video-stage is-mirrored' : 'video-stage'}
             style={
               { '--video-aspect': videoDimensions.width / videoDimensions.height } as CSSProperties
@@ -242,6 +252,14 @@ function App() {
         </div>
 
         <div className="controls">
+          <button
+            className="panel-tab"
+            onClick={togglePanel}
+            aria-label={isPanelVisible ? texts.hidePanel : texts.showPanel}
+            title={isPanelVisible ? texts.hidePanel : texts.showPanel}
+          >
+            <Icon name="chevron" />
+          </button>
           <JewelryFitting
             placements={placements}
             onChange={(placements) => updateSettings({ placements })}

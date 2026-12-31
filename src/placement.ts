@@ -20,6 +20,8 @@ export interface Placement {
   position: number
   /** Put on from the other side, so the edge that faced the palm faces away from it */
   isFlipped: boolean
+  /** Turned around the finger or arm, in degrees from -180 to 180. 0 = front on the back of the hand */
+  turn: number
 }
 
 // Close to the palm, where both rings and bracelets are usually worn
@@ -30,6 +32,7 @@ export const createPlacement = (spot: Spot, metal: Metal = 'silver'): Placement 
   metal,
   position: DEFAULT_POSITION,
   isFlipped: false,
+  turn: 0,
 })
 
 // MediaPipe landmarks from the knuckle to the fingertip. The thumb has one phalanx less:

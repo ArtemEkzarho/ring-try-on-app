@@ -139,6 +139,7 @@ interface PieceProps {
 
 function Piece({ scene, model, handStore, placement }: PieceProps) {
   const groupRef = useRef<THREE.Group>(null)
+  const turnRef = useRef<THREE.Group>(null)
   // The place the ring was last drawn for, and what is left of the way from there
   const drawnPlacementRef = useRef<Placement | null>(null)
   const offsetRef = useRef({ position: new THREE.Vector3(), rotation: new THREE.Quaternion() })
@@ -151,7 +152,8 @@ function Piece({ scene, model, handStore, placement }: PieceProps) {
 
   useFrame(() => {
     const group = groupRef.current
-    if (!group) return
+    const turnGroup = turnRef.current
+    if (!group || !turnGroup) return
 
     const hand = handStore.get()
     group.visible = hand !== null
@@ -163,11 +165,13 @@ function Piece({ scene, model, handStore, placement }: PieceProps) {
     lightMetalModel(metalModel, metal, handStore.getLight())
 
     const target = getJewelryTransform(hand, viewport, placement)
+    const targetTurn = THREE.MathUtils.degToRad(placement.turn)
     const offset = offsetRef.current
 
     if (drawnPlacementRef.current === null) {
       offset.position.set(0, 0, 0)
       offset.rotation.identity()
+      turnGroup.rotation.x = targetTurn
     } else if (drawnPlacementRef.current !== placement) {
       offset.position.subVectors(group.position, target.position)
       offset.rotation.copy(group.quaternion).multiply(target.rotation.clone().invert())
@@ -178,7 +182,10 @@ function Piece({ scene, model, handStore, placement }: PieceProps) {
     offset.position.multiplyScalar(PLACEMENT_EASING)
     offset.rotation.slerp(NO_ROTATION, 1 - PLACEMENT_EASING)
     const isMoving = offset.position.length() > target.holeWidth * 0.01
-    const isTurning = offset.rotation.angleTo(NO_ROTATION) > 0.01
+    turnGroup.rotation.x = THREE.MathUtils.lerp(targetTurn, turnGroup.rotation.x, PLACEMENT_EASING)
+    const isTurning =
+      offset.rotation.angleTo(NO_ROTATION) > 0.01 ||
+      Math.abs(turnGroup.rotation.x - targetTurn) > 0.01
     if (isMoving || isTurning) invalidate()
 
     group.position.addVectors(target.position, offset.position)
@@ -199,7 +206,14 @@ function Piece({ scene, model, handStore, placement }: PieceProps) {
         <cylinderGeometry args={[1, 1, 1, 48]} />
         <meshBasicMaterial colorWrite={false} />
       </mesh>
-      <primitive object={metalModel} />
+      {/* A cuff bends to the flat shape of the arm however it is turned, so it is turned while round */}
+      <group scale={[1, 1, model.holeDepth]}>
+        <group ref={turnRef}>
+          <group scale={[1, 1, 1 / model.holeDepth]}>
+            <primitive object={metalModel} />
+          </group>
+        </group>
+      </group>
     </group>
   )
 }
@@ -258,6 +272,8 @@ export function JewelryRenderer({ className, canvasRef, ...jewelry }: JewelryRen
     <div className={className}>
       <Canvas
         ref={canvasRef}
+        // Ignores the scaling while the camera view glides to another size
+        resize={{ offsetSize: true, scroll: false }}
         shadows
         frameloop="demand"
         orthographic

@@ -1,4 +1,5 @@
 import { useState, type CSSProperties } from 'react'
+import { Icon } from './Icon'
 import { MetalPicker } from './MetalPicker'
 import { createPlacement, locateOnFinger, SPOTS, type Placement, type Spot } from './placement'
 import { useTexts } from './texts'
@@ -80,19 +81,17 @@ export function JewelryFitting({ placements, onChange, size }: JewelryFittingPro
         <div className={`adjust metal-${selected.metal}`}>
           <div className="adjust-row">
             <span className="adjust-name">{texts.spots[selected.spot].label}</span>
-            <button
-              className="text-btn"
-              aria-pressed={selected.isFlipped}
-              onClick={() => updateSelected({ isFlipped: !selected.isFlipped })}
-            >
-              {texts.flip}
-              <span className="visually-hidden"> {texts.spots[selected.spot].piece}</span>
-            </button>
+            <MetalPicker
+              pieceName={texts.spots[selected.spot].fullName}
+              metal={selected.metal}
+              onChange={(metal) => updateSelected({ metal })}
+            />
           </div>
-          <div className="adjust-row">
+          <div className="adjust-row" title={texts.position}>
+            <Icon name="position" />
             <input
               type="range"
-              className="position-slider"
+              className="slider"
               aria-label={`${texts.position}: ${texts.spots[selected.spot].fullName}`}
               aria-valuetext={describePosition(selected)}
               min={0}
@@ -101,11 +100,28 @@ export function JewelryFitting({ placements, onChange, size }: JewelryFittingPro
               value={selected.position}
               onChange={(event) => updateSelected({ position: event.target.valueAsNumber })}
             />
-            <MetalPicker
-              pieceName={texts.spots[selected.spot].fullName}
-              metal={selected.metal}
-              onChange={(metal) => updateSelected({ metal })}
+          </div>
+          <div className="adjust-row" title={texts.turn}>
+            <Icon name="turn" />
+            <input
+              type="range"
+              className="slider"
+              aria-label={`${texts.turn}: ${texts.spots[selected.spot].fullName}`}
+              aria-valuetext={`${selected.turn}°`}
+              min={-180}
+              max={180}
+              step={5}
+              value={selected.turn}
+              onChange={(event) => updateSelected({ turn: event.target.valueAsNumber })}
             />
+            <button
+              className="text-btn"
+              aria-pressed={selected.isFlipped}
+              onClick={() => updateSelected({ isFlipped: !selected.isFlipped })}
+            >
+              {texts.flip}
+              <span className="visually-hidden"> {texts.spots[selected.spot].piece}</span>
+            </button>
           </div>
         </div>
       ) : (

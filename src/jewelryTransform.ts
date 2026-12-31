@@ -56,7 +56,7 @@ function getRotation(direction: THREE.Vector3, outward: THREE.Vector3, isFlipped
 export function getJewelryTransform(
   { landmarks, isLeft }: Hand,
   stage: Stage,
-  { spot, position, isFlipped }: Omit<Placement, 'metal'>
+  { spot, position, isFlipped }: Pick<Placement, 'spot' | 'position' | 'isFlipped'>
 ) {
   // MediaPipe z uses roughly the same scale as x and gets smaller towards the camera
   const toStage = (index: number) => {

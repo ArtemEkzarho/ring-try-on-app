@@ -8,10 +8,11 @@ The settings are kept in the address, so a copied link opens the same look. Defa
 
 | Parameter | Values | Default |
 | --- | --- | --- |
-| `wear` | Pieces joined with `_`, each as `spot-position` with optional `-flipped` and `-gold` or `-rose`; `none` for no jewelry. Spots: `thumb`, `index`, `middle`, `ring`, `pinky` (rings), `wrist` (bracelet). Position: 0–100, starting from the palm. | `ring-10` |
+| `wear` | Pieces joined with `_`, each as `spot-position` with optional `-flipped`, `-90deg` (turned around the finger, 0–359) and `-gold` or `-rose`; `none` for no jewelry. Spots: `thumb`, `index`, `middle`, `ring`, `pinky` (rings), `wrist` (bracelet). Position: 0–100, starting from the palm. | `ring-10` |
 | `lang` | `en` | Ukrainian |
 | `jewelry` | `hidden` | shown |
 | `points` | `shown` | hidden |
+| `panel` | `hidden` | shown |
 | `camera` | `front` | back |
 
 Example: `/?wear=index-52.5-flipped-gold_wrist-0-rose&lang=en`
