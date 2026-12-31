@@ -16,7 +16,7 @@ interface SwipeOptions {
   beforeRelease?: () => Promise<void>
 }
 
-/** The app as its visitor uses it. The only place that knows the class names of the page. */
+/** The app as its visitor uses it. */
 export class TryOn {
   readonly page: Page
   readonly shutter: Locator

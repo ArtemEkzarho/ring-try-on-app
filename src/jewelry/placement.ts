@@ -1,7 +1,5 @@
 import { FINGER_JOINTS, type Finger } from '../tracking/hand'
 
-// Kept free of three.js, so the start screen can use it without loading the 3D code
-
 /** Fingers wear a ring, the wrist wears a bracelet */
 export const SPOTS = ['thumb', 'index', 'middle', 'ring', 'pinky', 'wrist'] as const
 
