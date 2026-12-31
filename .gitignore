@@ -26,3 +26,7 @@ dist-ssr
 # Source models: compress to .glb before use
 src/assets/*.obj
 src/assets/*.stl
+
+# Browser tests: videos of a hand stay on this computer, see README
+e2e/media
+test-results

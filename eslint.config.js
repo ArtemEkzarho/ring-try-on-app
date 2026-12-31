@@ -27,4 +27,9 @@ export default defineConfig([
       ],
     },
   },
+  {
+    // Playwright hands over its fixtures with a function called "use", which is not a hook
+    files: ['e2e/**'],
+    rules: { 'react-hooks/rules-of-hooks': 'off' },
+  },
 ])

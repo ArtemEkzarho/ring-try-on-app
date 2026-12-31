@@ -42,6 +42,29 @@ Locally preview the production build. Run this after `npm run build` to test the
 ### `npm test`
 Runs the unit tests (Vitest).
 
+### `npm run e2e`
+Builds the app and checks it in Chrome the way a visitor uses it: taps, swipes, links, photos. Takes about two minutes and needs Google Chrome and a [video of a hand](#browser-tests). To run a part of it, name a file: `npm run e2e -- swipe`.
+
+### `npm run speed`
+Measures how many frames per second the jewelry follows a moving hand with. Close other heavy programs first.
+
+## Browser tests
+
+The tests are in `e2e`. Chrome plays a video in place of the camera. The videos stay out of the repository, so make your own from a recording of one hand with the fingers spread and the wrist in view, in the middle of the picture:
+
+- `e2e/media/hand.mjpeg`: held almost still, for `npm run e2e`
+- `e2e/media/moving-hand.mjpeg`: moving around quickly, for `npm run speed`
+
+Both are needed. A few seconds are enough, as they repeat:
+
+```sh
+ffmpeg -i recording.mov -t 4 -an -q:v 4 \
+  -vf "scale=1280:720:force_original_aspect_ratio=increase,crop=1280:720,fps=25" \
+  e2e/media/hand.mjpeg
+```
+
+To check the deployed site instead of the local code: `BASE_URL=https://ring-try-on-app.vercel.app npm run e2e`.
+
 ## Deployment
 
 Hosted on Vercel at https://ring-try-on-app.vercel.app. Every push to `main` on GitHub is deployed to production automatically.
