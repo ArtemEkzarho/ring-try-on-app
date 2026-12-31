@@ -149,3 +149,35 @@ test('fits every screen', async ({ page, tryOn }) => {
     await page.keyboard.press('Escape')
   }
 })
+
+test.describe('when it fails', () => {
+  test.use({ allowsErrors: true })
+
+  test('says so and works on the next try', async ({ page, tryOn }) => {
+    await page.addInitScript(() => {
+      const { toBlob } = HTMLCanvasElement.prototype
+      HTMLCanvasElement.prototype.toBlob = function (callback) {
+        HTMLCanvasElement.prototype.toBlob = toBlob
+        callback(null)
+      }
+    })
+    await tryOn.openCamera(LOOK)
+    const message = page.getByText('The photo didn’t come out')
+    await tryOn.shutter.click()
+    await expect(message).toBeVisible()
+    await expect(tryOn.photo).toHaveCount(0)
+
+    await takePhoto(tryOn)
+    await expect(message).toHaveCount(0)
+  })
+
+  test('takes the message away after a while', async ({ page, tryOn }) => {
+    await page.addInitScript(() => {
+      HTMLCanvasElement.prototype.toBlob = (callback) => callback(null)
+    })
+    await tryOn.openCamera(LOOK)
+    await tryOn.shutter.click()
+    await expect(page.getByText('The photo didn’t come out')).toBeVisible()
+    await expect(page.getByText('The photo didn’t come out')).toHaveCount(0)
+  })
+})

@@ -3,7 +3,7 @@ import { useTexts } from '../i18n/texts'
 import { Icon } from '../ui/Icon'
 import { MetalPicker } from './MetalPicker'
 import { createPlacement, locateOnFinger, SPOTS, type Placement } from './placement'
-import { useFitting } from './useFitting'
+import type { FittingControls } from './useFitting'
 
 // Where the band is on the drawn finger or arm, 0 = bottom, 1 = top
 const getHeight = ({ spot, position }: Placement) => {
@@ -14,15 +14,14 @@ const getHeight = ({ spot, position }: Placement) => {
 }
 
 interface JewelryFittingProps {
-  placements: Placement[]
-  onChange: (placements: Placement[]) => void
+  fitting: FittingControls
   size: 'large' | 'compact'
 }
 
 /** Fingers and a wrist to put jewelry on, and controls for the selected piece. */
-export function JewelryFitting({ placements, onChange, size }: JewelryFittingProps) {
+export function JewelryFitting({ fitting, size }: JewelryFittingProps) {
   const texts = useTexts()
-  const { selected, toggle, adjust } = useFitting(placements, onChange)
+  const { placements, selected, toggle, adjust } = fitting
 
   const describePosition = ({ spot, position }: Placement) => {
     if (spot === 'wrist') return texts.upTheArm(Math.round(position * 100))

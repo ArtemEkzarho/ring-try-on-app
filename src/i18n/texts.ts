@@ -38,6 +38,7 @@ interface Texts {
   flip: string
   takePhoto: string
   photo: string
+  photoError: string
   share: string
   save: string
   copyLink: string
@@ -84,6 +85,7 @@ const uk: Texts = {
   flip: 'Перевернути',
   takePhoto: 'Зробити фото',
   photo: 'Фото з приміркою',
+  photoError: 'Фото не вийшло. Спробуйте ще раз.',
   share: 'Поділитися',
   save: 'Зберегти фото',
   copyLink: 'Скопіювати посилання',
@@ -128,7 +130,7 @@ const en: Texts = {
   startTitle: 'Try jewelry on your own hand',
   startText: 'Pick fingers for rings or the wrist for a bracelet.',
   openCamera: 'Open camera',
-  privacyNote: 'Video is processed on your device and never uploaded.',
+  privacyNote: 'Video never leaves your device.',
   cameraError:
     'The camera didn’t open. Allow camera access in your browser settings, then try again.',
   trackingError: 'Hand tracking didn’t load. Check your connection, then try again.',
@@ -152,6 +154,7 @@ const en: Texts = {
   flip: 'Flip',
   takePhoto: 'Take a photo',
   photo: 'Try-on photo',
+  photoError: 'The photo didn’t come out. Try again.',
   share: 'Share',
   save: 'Save photo',
   copyLink: 'Copy link',

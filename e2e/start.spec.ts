@@ -16,8 +16,6 @@ const SCREENS = [
   [1280, 800],
 ]
 const NOTHING = { page: 0, panel: 0, controls: 0 }
-// Known problem: in English, the start screen is a bit too tall for an iPhone SE
-const TOO_TALL = { language: 'en', width: 375, height: 553, page: 4 }
 
 for (const language of ['uk', 'en']) {
   test(`both screens fit without scrolling, in ${language}`, async ({ page, tryOn }) => {
@@ -25,11 +23,7 @@ for (const language of ['uk', 'en']) {
     await page.evaluate(() => document.fonts.ready)
     for (const [width, height] of SCREENS) {
       await page.setViewportSize({ width, height })
-      const isTooTall =
-        language === TOO_TALL.language && width === TOO_TALL.width && height === TOO_TALL.height
-      expect
-        .soft(await tryOn.getOverflow(), `start, ${width}x${height}`)
-        .toEqual(isTooTall ? { ...NOTHING, page: TOO_TALL.page } : NOTHING)
+      expect.soft(await tryOn.getOverflow(), `start, ${width}x${height}`).toEqual(NOTHING)
     }
 
     await page.locator('.start-action').getByRole('button').click()

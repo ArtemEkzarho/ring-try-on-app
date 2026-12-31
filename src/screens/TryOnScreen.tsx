@@ -2,6 +2,7 @@ import { useRef, useState, type CSSProperties, type ReactNode, type SyntheticEve
 import type { Camera } from '../camera/useCamera'
 import { useTexts } from '../i18n/texts'
 import { JewelryLayer, type JewelryStatus } from '../jewelry/JewelryLayer'
+import type { FittingControls } from '../jewelry/useFitting'
 import { ControlPanel } from '../panel/ControlPanel'
 import { usePanel } from '../panel/usePanel'
 import { PhotoDialog } from '../photo/PhotoDialog'
@@ -15,12 +16,19 @@ import { LoadingSteps } from '../ui/LoadingSteps'
 interface TryOnScreenProps {
   header: ReactNode
   camera: Camera
+  fitting: FittingControls
   settings: Settings
   updateSettings: (change: Partial<Settings>) => void
 }
 
 /** The camera with the jewelry on the hand, and the panel to adjust it. */
-export function TryOnScreen({ header, camera, settings, updateSettings }: TryOnScreenProps) {
+export function TryOnScreen({
+  header,
+  camera,
+  fitting,
+  settings,
+  updateSettings,
+}: TryOnScreenProps) {
   const texts = useTexts()
   const { videoRef, status: cameraStatus, facingMode, canSwitch, startCamera, stopCamera } = camera
   const { placements, isJewelryVisible, arePointsVisible, isPanelVisible } = settings
@@ -45,7 +53,7 @@ export function TryOnScreen({ header, camera, settings, updateSettings }: TryOnS
     retry: retryDetection,
   } = useHandDetection(videoRef, isDetectionEnabled)
 
-  const { photo, take: takePhoto, close: closePhoto } = usePhoto()
+  const { photo, hasFailed: hasPhotoFailed, take: takePhoto, close: closePhoto } = usePhoto()
   const panel = usePanel({
     panelRef,
     stageRef,
@@ -71,6 +79,13 @@ export function TryOnScreen({ header, camera, settings, updateSettings }: TryOnS
     if (viewRef.current && layers.length > 0) {
       takePhoto({ view: viewRef.current, layers, isMirrored })
     }
+  }
+
+  const getHint = () => {
+    if (hasPhotoFailed) return texts.photoError
+    if (isHandVisible) return ''
+    const isBraceletOn = placements.some(({ spot }) => spot === 'wrist')
+    return isBraceletOn ? texts.showHandAndWrist : texts.showHand
   }
 
   const renderOverlay = () => {
@@ -109,11 +124,10 @@ export function TryOnScreen({ header, camera, settings, updateSettings }: TryOnS
     ]
     if (steps.some(({ isDone }) => !isDone)) return <LoadingSteps steps={steps} />
 
-    const isBraceletOn = placements.some(({ spot }) => spot === 'wrist')
     return (
       <>
         <p className="stage-hint" role="status">
-          {isHandVisible ? '' : isBraceletOn ? texts.showHandAndWrist : texts.showHand}
+          {getHint()}
         </p>
         <button
           className="shutter-btn"
@@ -170,6 +184,7 @@ export function TryOnScreen({ header, camera, settings, updateSettings }: TryOnS
 
       <ControlPanel
         ref={panelRef}
+        fitting={fitting}
         settings={settings}
         updateSettings={updateSettings}
         isJewelryReady={jewelryStatus === 'ready'}

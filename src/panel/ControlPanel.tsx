@@ -1,11 +1,13 @@
 import type { Ref } from 'react'
 import { useTexts } from '../i18n/texts'
 import { JewelryFitting } from '../jewelry/JewelryFitting'
+import type { FittingControls } from '../jewelry/useFitting'
 import type { Settings } from '../settings/settings'
 import { Icon } from '../ui/Icon'
 
 interface ControlPanelProps {
   ref: Ref<HTMLDivElement>
+  fitting: FittingControls
   settings: Settings
   updateSettings: (change: Partial<Settings>) => void
   isJewelryReady: boolean
@@ -18,6 +20,7 @@ interface ControlPanelProps {
 /** Everything that is adjusted during the try-on, with a tab to hide it. */
 export function ControlPanel({
   ref,
+  fitting,
   settings,
   updateSettings,
   isJewelryReady,
@@ -26,7 +29,7 @@ export function ControlPanel({
   onToggle,
 }: ControlPanelProps) {
   const texts = useTexts()
-  const { placements, isJewelryVisible, arePointsVisible, isPanelVisible } = settings
+  const { isJewelryVisible, arePointsVisible, isPanelVisible } = settings
   const tabName = isPanelVisible ? texts.hidePanel : texts.showPanel
 
   return (
@@ -34,11 +37,7 @@ export function ControlPanel({
       <button className="panel-tab" onClick={onToggle} aria-label={tabName} title={tabName}>
         <Icon name="chevron" />
       </button>
-      <JewelryFitting
-        placements={placements}
-        onChange={(placements) => updateSettings({ placements })}
-        size="compact"
-      />
+      <JewelryFitting fitting={fitting} size="compact" />
       <div className="tools">
         <button
           className="tool-btn"

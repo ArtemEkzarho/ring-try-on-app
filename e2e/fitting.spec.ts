@@ -31,6 +31,29 @@ test('remembers how a piece was worn when it is put on again', async ({ tryOn })
   await expect(tryOn.metal('Rose gold')).toBeChecked()
 })
 
+test('remembers pieces and the selection when the camera opens and closes', async ({ tryOn }) => {
+  await tryOn.open('wear=ring-10_wrist-60-rose_thumb-10')
+  await tryOn.spot('Wrist').click()
+  await tryOn.spot('Thumb').click()
+  await tryOn.spot('Thumb').click()
+  await tryOn.spot('Pinky').click()
+  await tryOn.spot('Pinky').click()
+  await expect(tryOn.spot('Thumb')).toHaveAttribute('aria-current', 'true')
+
+  await tryOn.startCamera()
+  await tryOn.waitForHand()
+  await expect(tryOn.spot('Thumb')).toHaveAttribute('aria-current', 'true')
+  await tryOn.spot('Wrist').click()
+  await expect(tryOn.position).toHaveValue('0.6')
+  await expect(tryOn.metal('Rose gold')).toBeChecked()
+
+  await tryOn.position.fill('0.8')
+  await tryOn.spot('Wrist').click()
+  await tryOn.button('Close camera').click()
+  await tryOn.spot('Wrist').click()
+  await expect(tryOn.position).toHaveValue('0.8')
+})
+
 test('adjusts every piece on its own', async ({ tryOn }) => {
   await tryOn.open('wear=ring-10_thumb-90_index-50')
   await tryOn.button('Flip ring on the index finger').click()
