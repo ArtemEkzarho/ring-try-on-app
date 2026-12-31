@@ -415,6 +415,8 @@ button {
   position: relative;
   /* The panel leaves the screen, and the video reaches under it */
   overflow: hidden;
+  /* Up and down swipes move the panel */
+  touch-action: pan-x pinch-zoom;
   display: grid;
   grid-template-rows: minmax(0, 1fr) auto;
 }
@@ -648,7 +650,10 @@ button {
   background: var(--page);
   transition:
     transform 280ms cubic-bezier(0.2, 0.8, 0.3, 1),
+    translate 280ms cubic-bezier(0.2, 0.8, 0.3, 1),
     visibility 0s;
+  /* Tells the swipe where to go */
+  --panel-side: bottom;
 }
 
 /* Leaves the layout at once, so the camera takes its place, and slides away on top of it */
@@ -657,7 +662,13 @@ button {
   inset: auto 0 0;
   transform: translateY(calc(100% - env(safe-area-inset-bottom)));
   visibility: hidden;
-  transition-delay: 0s, 280ms;
+  transition-delay: 0s, 0s, 280ms;
+}
+
+/* Follows the finger */
+.controls[data-dragged] {
+  visibility: visible;
+  transition: none;
 }
 
 /* Sticks out of the panel, so it is there to pull the panel back */
@@ -735,6 +746,7 @@ button {
     /* The notch takes none of the room for the controls */
     --panel-width: calc(clamp(304px, 30vw, 360px) + max(0px, env(safe-area-inset-right) - 16px));
     grid-template: minmax(0, 1fr) / minmax(0, 1fr) var(--panel-width);
+    touch-action: pan-y pinch-zoom;
   }
 
   .try-on.is-panel-hidden {
@@ -746,6 +758,7 @@ button {
     gap: 24px;
     border-top: none;
     border-left: 1px solid var(--ink);
+    --panel-side: right;
   }
 
   .is-panel-hidden .controls {

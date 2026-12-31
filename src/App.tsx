@@ -17,8 +17,8 @@ import { SiteHeader } from './SiteHeader'
 import { takePhoto } from './takePhoto'
 import { TEXTS, TextsContext } from './texts'
 import { useCamera } from './useCamera'
-import { useGlide } from './useGlide'
 import { useHandDetection } from './useHandDetection'
+import { usePanel } from './usePanel'
 import { useSettings } from './useSettings'
 
 // three.js is most of the bundle, so the start screen doesn't wait for it
@@ -44,7 +44,13 @@ function App() {
 
   const viewRef = useRef<HTMLDivElement>(null)
   const stageRef = useRef<HTMLDivElement>(null)
-  const startGlide = useGlide(stageRef, isPanelVisible)
+  const panelRef = useRef<HTMLDivElement>(null)
+  const panel = usePanel({
+    panelRef,
+    stageRef,
+    isVisible: isPanelVisible,
+    onChange: (isPanelVisible) => updateSettings({ isPanelVisible }),
+  })
   const jewelryCanvasRef = useRef<HTMLCanvasElement>(null)
   const [photo, setPhoto] = useState<Photo | null>(null)
 
@@ -73,11 +79,6 @@ function App() {
     const nextCamera = facingMode === 'user' ? 'environment' : 'user'
     updateSettings({ camera: nextCamera })
     startCamera(nextCamera)
-  }
-
-  const togglePanel = () => {
-    startGlide()
-    updateSettings({ isPanelVisible: !isPanelVisible })
   }
 
   const handleTakePhoto = async () => {
@@ -196,7 +197,10 @@ function App() {
 
   return (
     <TextsContext value={texts}>
-      <main className={isPanelVisible ? 'try-on' : 'try-on is-panel-hidden'}>
+      <main
+        className={isPanelVisible ? 'try-on' : 'try-on is-panel-hidden'}
+        {...panel.swipeHandlers}
+      >
         {header}
         <div ref={viewRef} className="camera-container">
           <div
@@ -251,10 +255,10 @@ function App() {
           </button>
         </div>
 
-        <div className="controls">
+        <div ref={panelRef} className="controls">
           <button
             className="panel-tab"
-            onClick={togglePanel}
+            onClick={panel.toggle}
             aria-label={isPanelVisible ? texts.hidePanel : texts.showPanel}
             title={isPanelVisible ? texts.hidePanel : texts.showPanel}
           >
