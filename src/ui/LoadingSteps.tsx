@@ -1,4 +1,4 @@
-import { useTexts } from './texts'
+import { useTexts } from '../i18n/texts'
 
 interface LoadingStepsProps {
   steps: Array<{ label: string; isDone: boolean }>

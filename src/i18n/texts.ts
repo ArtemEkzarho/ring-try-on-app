@@ -1,6 +1,7 @@
 import { createContext, useContext } from 'react'
-import type { Metal, Spot } from './placement'
-import type { Language } from './settings'
+import type { Metal, Spot } from '../jewelry/placement'
+
+export type Language = 'uk' | 'en'
 
 interface SpotTexts {
   label: string

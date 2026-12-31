@@ -1,10 +1,11 @@
+import { FINGER_JOINTS, type Finger } from '../tracking/hand'
+
 // Kept free of three.js, so the start screen can use it without loading the 3D code
 
 /** Fingers wear a ring, the wrist wears a bracelet */
 export const SPOTS = ['thumb', 'index', 'middle', 'ring', 'pinky', 'wrist'] as const
 
 export type Spot = (typeof SPOTS)[number]
-export type Finger = Exclude<Spot, 'wrist'>
 
 export const METALS = ['silver', 'gold', 'rose'] as const
 
@@ -34,16 +35,6 @@ export const createPlacement = (spot: Spot, metal: Metal = 'silver'): Placement 
   isFlipped: false,
   turn: 0,
 })
-
-// MediaPipe landmarks from the knuckle to the fingertip. The thumb has one phalanx less:
-// the bone below landmark 2 is inside the palm.
-const FINGER_JOINTS: Record<Finger, number[]> = {
-  thumb: [2, 3, 4],
-  index: [5, 6, 7, 8],
-  middle: [9, 10, 11, 12],
-  ring: [13, 14, 15, 16],
-  pinky: [17, 18, 19, 20],
-}
 
 // The part of each phalanx a ring may use (0 = lower joint, 1 = upper joint). The finger bends
 // at the joints, so the whole width of the ring has to stay clear of them. The upper phalanges

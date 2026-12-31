@@ -1,4 +1,4 @@
-import type { Landmark } from './jewelryTransform'
+import { MIDDLE_KNUCKLE, WRIST, type Landmark } from './hand'
 
 /** The light in the room, as the camera shows it */
 export interface Light {
@@ -44,7 +44,7 @@ const clamp = (value: number, { min, max }: { min: number; max: number }) =>
 
 const isInHandOrArm = (landmarks: Landmark[] | null) => {
   if (!landmarks) return () => false
-  const [wrist, middleKnuckle] = [landmarks[0], landmarks[9]]
+  const [wrist, middleKnuckle] = [landmarks[WRIST], landmarks[MIDDLE_KNUCKLE]]
   const elbow = {
     x: wrist.x + (wrist.x - middleKnuckle.x) * ARM_LENGTH,
     y: wrist.y + (wrist.y - middleKnuckle.y) * ARM_LENGTH,

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { Icon } from './Icon'
-import { useTexts } from './texts'
+import { useTexts } from '../i18n/texts'
+import { Icon } from '../ui/Icon'
 
 export interface Photo {
   file: File

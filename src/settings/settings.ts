@@ -1,7 +1,6 @@
-import { createPlacement, METALS, SPOTS, type Metal, type Placement } from './placement'
-
-export type Language = 'uk' | 'en'
-export type FacingMode = 'user' | 'environment'
+import type { FacingMode } from '../camera/useCamera'
+import type { Language } from '../i18n/texts'
+import { createPlacement, METALS, SPOTS, type Metal, type Placement } from '../jewelry/placement'
 
 export interface Settings {
   language: Language

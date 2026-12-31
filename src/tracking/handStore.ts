@@ -1,4 +1,4 @@
-import type { Hand } from './jewelryTransform'
+import type { Hand } from './hand'
 import { NEUTRAL_LIGHT, type Light } from './light'
 
 /**

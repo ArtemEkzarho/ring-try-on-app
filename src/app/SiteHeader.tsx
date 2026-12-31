@@ -1,5 +1,4 @@
-import type { Language } from './settings'
-import { useTexts } from './texts'
+import { useTexts, type Language } from '../i18n/texts'
 
 const LANGUAGES: Array<{ id: Language; label: string; name: string }> = [
   { id: 'uk', label: 'Укр', name: 'Українська' },

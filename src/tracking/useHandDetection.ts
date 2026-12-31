@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { drawHand } from './drawHand'
+import type { Hand } from './hand'
 import type { DetectionRequest, DetectionResponse } from './handDetection.worker'
 import { createHandStore } from './handStore'
-import type { Hand } from './jewelryTransform'
 import { mixLight, NEUTRAL_LIGHT, type Light } from './light'
 import { smoothLandmarks } from './smoothLandmarks'
 

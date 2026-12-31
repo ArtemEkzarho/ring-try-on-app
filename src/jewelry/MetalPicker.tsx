@@ -1,5 +1,5 @@
+import { useTexts } from '../i18n/texts'
 import { METALS, type Metal } from './placement'
-import { useTexts } from './texts'
 
 interface MetalPickerProps {
   /** What the metal is chosen for, read out by screen readers */

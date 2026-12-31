@@ -1,8 +1,8 @@
 import { useState, type CSSProperties } from 'react'
-import { Icon } from './Icon'
+import { useTexts } from '../i18n/texts'
+import { Icon } from '../ui/Icon'
 import { MetalPicker } from './MetalPicker'
 import { createPlacement, locateOnFinger, SPOTS, type Placement, type Spot } from './placement'
-import { useTexts } from './texts'
 
 // Where the band is on the drawn finger or arm, 0 = bottom, 1 = top
 const getHeight = ({ spot, position }: Placement) => {

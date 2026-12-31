@@ -24,8 +24,8 @@ dist-ssr
 *.sw?
 
 # Source models: compress to .glb before use
-src/assets/*.obj
-src/assets/*.stl
+src/**/*.obj
+src/**/*.stl
 
 # Browser tests: videos of a hand stay on this computer, see README
 e2e/media

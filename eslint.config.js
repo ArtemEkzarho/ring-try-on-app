@@ -28,6 +28,26 @@ export default defineConfig([
     },
   },
   {
+    // three.js is most of the bundle. The start screen must open without it, so only the scene
+    // uses it, and the scene itself is loaded with import() when it is needed.
+    files: ['src/**'],
+    ignores: ['src/scene/**'],
+    rules: {
+      '@typescript-eslint/no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['three', 'three/*', '@react-three/*', '**/scene/*'],
+              allowTypeImports: true,
+              message: 'Only src/scene may use three.js; load the scene itself with import().',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     // Playwright hands over its fixtures with a function called "use", which is not a hook
     files: ['e2e/**'],
     rules: { 'react-hooks/rules-of-hooks': 'off' },

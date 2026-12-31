@@ -8,22 +8,22 @@ import {
   type CSSProperties,
   type SyntheticEvent,
 } from 'react'
+import { useCamera } from '../camera/useCamera'
+import { TEXTS, TextsContext } from '../i18n/texts'
+import { JewelryFitting } from '../jewelry/JewelryFitting'
+import { usePanel } from '../panel/usePanel'
+import { PhotoDialog, type Photo } from '../photo/PhotoDialog'
+import { takePhoto } from '../photo/takePhoto'
+import { useSettings } from '../settings/useSettings'
+import { useHandDetection } from '../tracking/useHandDetection'
+import { Icon } from '../ui/Icon'
+import { LoadingSteps } from '../ui/LoadingSteps'
 import { ErrorBoundary } from './ErrorBoundary'
-import { Icon } from './Icon'
-import { JewelryFitting } from './JewelryFitting'
-import { LoadingSteps } from './LoadingSteps'
-import { PhotoDialog, type Photo } from './PhotoDialog'
 import { SiteHeader } from './SiteHeader'
-import { takePhoto } from './takePhoto'
-import { TEXTS, TextsContext } from './texts'
-import { useCamera } from './useCamera'
-import { useHandDetection } from './useHandDetection'
-import { usePanel } from './usePanel'
-import { useSettings } from './useSettings'
 
 // three.js is most of the bundle, so the start screen doesn't wait for it
 const JewelryRenderer = lazy(() =>
-  import('./JewelryRenderer').then((module) => ({ default: module.JewelryRenderer }))
+  import('../scene/JewelryRenderer').then((module) => ({ default: module.JewelryRenderer }))
 )
 
 function App() {

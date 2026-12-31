@@ -1,7 +1,7 @@
 import { HandLandmarker } from '@mediapipe/tasks-vision'
 import wasmLoaderPath from '@mediapipe/tasks-vision/vision_wasm_module_internal.js?url'
 import wasmBinaryPath from '@mediapipe/tasks-vision/vision_wasm_module_internal.wasm?url'
-import type { Hand } from './jewelryTransform'
+import type { Hand } from './hand'
 import { measureLight, type Light } from './light'
 
 // Detection waits for the GPU, which would freeze the page if it ran on the main thread

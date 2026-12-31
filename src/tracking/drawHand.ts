@@ -1,4 +1,4 @@
-import type { Landmark } from './jewelryTransform'
+import type { Landmark } from './hand'
 
 // Pairs of MediaPipe landmarks joined by a bone
 const BONES = [

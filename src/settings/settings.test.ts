@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { createPlacement } from './placement'
+import { createPlacement } from '../jewelry/placement'
 import { DEFAULT_SETTINGS, readSettings, writeSettings, type Settings } from './settings'
 
 const change = (settings: Partial<Settings>): Settings => ({ ...DEFAULT_SETTINGS, ...settings })

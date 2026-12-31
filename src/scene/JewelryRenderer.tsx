@@ -4,12 +4,12 @@ import { Suspense, useEffect, useMemo, useRef, useState, type Ref } from 'react'
 import * as THREE from 'three'
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
-import braceletModelUrl from './assets/bracelet.glb?url'
-import ringModelUrl from './assets/ring.glb?url'
-import type { HandStore } from './handStore'
+import type { Metal, Placement } from '../jewelry/placement'
+import type { HandStore } from '../tracking/handStore'
+import { NEUTRAL_LIGHT, type Light } from '../tracking/light'
 import { getJewelryTransform } from './jewelryTransform'
-import { NEUTRAL_LIGHT, type Light } from './light'
-import type { Metal, Placement } from './placement'
+import braceletModelUrl from './models/bracelet.glb?url'
+import ringModelUrl from './models/ring.glb?url'
 
 interface Model {
   url: string

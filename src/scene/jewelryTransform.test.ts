@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { describe, expect, it } from 'vitest'
-import { getJewelryTransform, type Hand, type Landmark } from './jewelryTransform'
+import type { Hand, Landmark } from '../tracking/hand'
+import { getJewelryTransform } from './jewelryTransform'
 
 const STAGE = { width: 1600, height: 900 }
 

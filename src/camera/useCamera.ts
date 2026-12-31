@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
-import type { FacingMode } from './settings'
+
+/** Which way the camera looks: at the person holding the phone or away from them */
+export type FacingMode = 'user' | 'environment'
 
 type CameraStatus = 'off' | 'starting' | 'on' | 'error'
 

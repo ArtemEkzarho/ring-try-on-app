@@ -1,4 +1,4 @@
-import type { Landmark } from './jewelryTransform'
+import { MIDDLE_KNUCKLE, WRIST, type Landmark } from './hand'
 
 // Share of the movement applied when the hand is still; lower is steadier
 const STILL_SMOOTHING = 0.25
@@ -12,7 +12,7 @@ const FAST_MOVEMENT = 0.05
 export function smoothLandmarks(previous: Landmark[] | null, next: Landmark[]): Landmark[] {
   if (!previous) return next
 
-  const [wrist, middleKnuckle] = [next[0], next[9]]
+  const [wrist, middleKnuckle] = [next[WRIST], next[MIDDLE_KNUCKLE]]
   const handSize = Math.hypot(middleKnuckle.x - wrist.x, middleKnuckle.y - wrist.y) || 1
 
   return next.map((landmark, i) => {

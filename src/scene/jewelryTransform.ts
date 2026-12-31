@@ -1,16 +1,14 @@
 import * as THREE from 'three'
-import { locateOnFinger, type Finger, type Placement } from './placement'
-
-export interface Landmark {
-  x: number
-  y: number
-  z: number
-}
-
-export interface Hand {
-  landmarks: Landmark[]
-  isLeft: boolean
-}
+import { locateOnFinger, type Placement } from '../jewelry/placement'
+import {
+  INDEX_KNUCKLE,
+  MIDDLE_KNUCKLE,
+  PINKY_KNUCKLE,
+  RING_KNUCKLE,
+  WRIST,
+  type Finger,
+  type Hand,
+} from '../tracking/hand'
 
 interface Stage {
   width: number
@@ -64,10 +62,10 @@ export function getJewelryTransform(
     return new THREE.Vector3((x - 0.5) * stage.width, (0.5 - y) * stage.height, -z * stage.width)
   }
 
-  const wrist = toStage(0)
-  const indexKnuckle = toStage(5)
-  const middleKnuckle = toStage(9)
-  const pinkyKnuckle = toStage(17)
+  const wrist = toStage(WRIST)
+  const indexKnuckle = toStage(INDEX_KNUCKLE)
+  const middleKnuckle = toStage(MIDDLE_KNUCKLE)
+  const pinkyKnuckle = toStage(PINKY_KNUCKLE)
   const alongHand = middleKnuckle.clone().sub(wrist).normalize()
   const acrossKnuckles = pinkyKnuckle.clone().sub(indexKnuckle)
 
@@ -109,7 +107,7 @@ export function getJewelryTransform(
     rotation: getRotation(direction, outward, isFlipped),
     // Index and ring finger knuckles are two finger widths apart
     holeWidth:
-      (indexKnuckle.distanceTo(toStage(13)) / 2) *
+      (indexKnuckle.distanceTo(toStage(RING_KNUCKLE)) / 2) *
       FINGER_THICKNESS[spot] *
       PHALANX_THICKNESS[phalanx],
   }

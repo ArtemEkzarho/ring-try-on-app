@@ -21,7 +21,7 @@ Older links with `metal=gold` still work: it applies to the pieces without a met
 
 ## Languages
 
-All texts are in `src/texts.ts`. TypeScript reports a text that is missing in one of the languages.
+All texts are in `src/i18n/texts.ts`. TypeScript reports a text that is missing in one of the languages.
 
 ## Available Commands
 
