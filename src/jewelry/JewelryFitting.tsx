@@ -58,7 +58,7 @@ export function JewelryFitting({ fitting, size }: JewelryFittingProps) {
           <div className="adjust-row">
             <span className="adjust-name">{texts.spots[selected.spot].label}</span>
             <MetalPicker
-              pieceName={texts.spots[selected.spot].fullName}
+              spotName={texts.spots[selected.spot].fullName}
               metal={selected.metal}
               onChange={(metal) => adjust({ metal })}
             />

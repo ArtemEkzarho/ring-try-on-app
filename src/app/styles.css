@@ -1,6 +1,7 @@
 /* Every feature keeps its styles next to its code. The order matters: screens adjust what is inside them. */
 @import '../ui/base.css';
 @import '../ui/buttons.css';
+@import '../ui/messages.css';
 @import '../ui/loading.css';
 @import './siteHeader.css';
 @import '../jewelry/jewelry.css';

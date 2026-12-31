@@ -9,6 +9,9 @@ export interface Fitting {
   takenOff: Partial<Record<Spot, Placement>>
 }
 
+/** What can be changed about a worn piece */
+export type Adjustment = Partial<Omit<Placement, 'spot'>>
+
 export const startFitting = (placements: Placement[]): Fitting => ({
   placements,
   selectedSpot: placements.at(-1)?.spot,
@@ -37,10 +40,7 @@ export function toggleSpot(fitting: Fitting, spot: Spot): Fitting {
   return { ...fitting, placements: [...placements, added], selectedSpot: spot }
 }
 
-export const adjustSelected = (
-  fitting: Fitting,
-  change: Partial<Omit<Placement, 'spot'>>
-): Fitting => ({
+export const adjustSelected = (fitting: Fitting, change: Adjustment): Fitting => ({
   ...fitting,
   placements: fitting.placements.map((placement) =>
     placement.spot === fitting.selectedSpot ? { ...placement, ...change } : placement

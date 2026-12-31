@@ -19,7 +19,8 @@ interface Touch {
 
 interface PanelOptions {
   panelRef: RefObject<HTMLElement | null>
-  /** The video, which fills the place left by the panel */
+  /** Takes the place left by the panel, and the video fills it */
+  viewRef: RefObject<HTMLElement | null>
   stageRef: RefObject<HTMLElement | null>
   isVisible: boolean
   onChange: (isVisible: boolean) => void
@@ -30,7 +31,7 @@ interface PanelOptions {
  * The layout changes only at the end and at once, so the 3D scene is resized a single time;
  * until then, and while things glide to their new places, they are only moved and scaled.
  */
-export function usePanel({ panelRef, stageRef, isVisible, onChange }: PanelOptions) {
+export function usePanel({ panelRef, viewRef, stageRef, isVisible, onChange }: PanelOptions) {
   const touchRef = useRef<Touch | null>(null)
   const wasSwipedRef = useRef(false)
   const glideStartRef = useRef<DOMRect | null>(null)
@@ -74,8 +75,9 @@ export function usePanel({ panelRef, stageRef, isVisible, onChange }: PanelOptio
   const handlePointerMove = (event: PointerEvent<HTMLElement>) => {
     const touch = touchRef.current
     const panel = panelRef.current
+    const view = viewRef.current
     const stage = stageRef.current
-    if (!touch || !panel || !stage || event.pointerId !== touch.pointerId) return
+    if (!touch || !panel || !view || !stage || event.pointerId !== touch.pointerId) return
 
     const x = event.clientX - touch.x
     const y = event.clientY - touch.y
@@ -89,7 +91,7 @@ export function usePanel({ panelRef, stageRef, isVisible, onChange }: PanelOptio
       if (meaning === 'other') touchRef.current = null
       if (meaning !== 'swipe') return
       const screen = event.currentTarget
-      touch.drag = startPanelDrag({ screen, panel, stage, isSideways, isVisible })
+      touch.drag = startPanelDrag({ screen, view, stage, panel, isSideways, isVisible })
       wasSwipedRef.current = true
       screen.setPointerCapture(event.pointerId)
     }

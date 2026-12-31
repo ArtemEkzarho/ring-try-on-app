@@ -56,7 +56,7 @@ The joint where a finger meets the palm.
 
 **Phalanx**:
 The part of a finger between two joints. A ring always sits on one of them, clear of the joints. The thumb has two, the other fingers have three.
-_Avoid_: Segment, bone
+_Avoid_: Segment
 
 **Detection**:
 Finding the hand in a single video frame.

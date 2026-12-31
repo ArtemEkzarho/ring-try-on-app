@@ -38,7 +38,8 @@ Styles are next to the code they belong to. `app/styles.css` puts them in order:
 | ------------------------------------- | ----------------------------- | ------------------------------------------------------------------------------------ |
 | Look, language, camera, what is shown | `settings/useSettings.ts`     | In the link, so also after a reload ([ADR 3](adr/0003-keep-settings-in-the-link.md)) |
 | Selected piece and pieces taken off   | `jewelry/useFitting.ts`       | Until the page is closed                                                             |
-| Hand and light                        | `tracking/handStore.ts`       | One frame                                                                            |
+| Hand                                  | `tracking/handStore.ts`       | One frame                                                                            |
+| Light                                 | `tracking/handStore.ts`       | Measured twice a second, changes gradually                                           |
 | Loading, errors, photo                | Next to the code that uses it | While the try-on screen is open                                                      |
 
 ## Coordinates
@@ -47,7 +48,7 @@ Styles are next to the code they belong to. `app/styles.css` puts them in order:
 - **Stage units** belong to the 3D scene: the origin is in the middle and y points up. The canvas has the shape of the video, so both match without any corrections for the screen.
 - **Models** have the hole along X and the front along Z.
 
-`jewelryTransform.ts` is the only place that converts one to another. The front camera is mirrored by the styles of the stage, after everything is drawn.
+`jewelryTransform.ts` turns landmarks into stage units, and `Piece.tsx` scales the model to them. The front camera is mirrored by the styles of the stage, after everything is drawn.
 
 ## Speed
 
@@ -66,7 +67,7 @@ Unit tests sit next to the code and cover decisions: where a ring goes, what a s
 
 ## Common changes
 
-**A metal.** Add it to `METALS` in `jewelry/placement.ts`; TypeScript then asks for its color in `scene/metal.ts` and its name in `i18n/texts.ts`. Two places are not checked: the `.metal-…` gradient in `ui/base.css` and the table in the README.
+**A metal.** Add it to `METALS` in `jewelry/placement.ts`; TypeScript then asks for its color in `scene/metal.ts` and its name in `i18n/texts.ts`. Two places are not checked: the `.metal-…` gradient in `ui/base.css` and the metals named in the README.
 
 **A setting.** Add it to `settings/settings.ts`, to both `readSettings` and `writeSettings`, with a test and a row in the README. Links that people have already shared must keep opening the same look.
 

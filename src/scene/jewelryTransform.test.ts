@@ -52,7 +52,7 @@ describe('getJewelryTransform', () => {
       isFlipped: false,
     })
     expect(position.x).toBeCloseTo(400)
-    // The bone spans 0 to 225 above the centre
+    // The phalanx spans 0 to 225 above the centre
     expect(position.y).toBeGreaterThan(0)
     expect(position.y).toBeLessThan(225)
   })

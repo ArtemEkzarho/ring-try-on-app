@@ -15,7 +15,7 @@
   display: none;
 }
 
-.camera-container {
+.view {
   position: relative;
   background: var(--surface);
   container-type: size;
@@ -46,37 +46,6 @@
 
 .stage-layer.is-hidden {
   visibility: hidden;
-}
-
-.close-btn {
-  position: absolute;
-  top: max(12px, env(safe-area-inset-top));
-  right: max(12px, env(safe-area-inset-right));
-  width: 48px;
-  height: 48px;
-  display: grid;
-  place-items: center;
-  border: 1px solid var(--ink);
-  border-radius: var(--radius);
-  background: var(--page);
-}
-
-.stage-message {
-  position: absolute;
-  inset: 0;
-  padding: 24px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 24px;
-  text-align: center;
-  background: rgb(255 255 255 / 0.9);
-}
-
-.stage-message p {
-  max-width: 32ch;
-  text-wrap: balance;
 }
 
 .stage-hint {

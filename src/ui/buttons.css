@@ -46,6 +46,20 @@
   font-weight: 500;
 }
 
+/* In the corner of the view or of an open photo */
+.close-btn {
+  position: absolute;
+  top: max(12px, env(safe-area-inset-top));
+  right: max(12px, env(safe-area-inset-right));
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--ink);
+  border-radius: var(--radius);
+  background: var(--page);
+}
+
 @media (hover: hover) {
   .primary-btn:hover {
     background: var(--page);

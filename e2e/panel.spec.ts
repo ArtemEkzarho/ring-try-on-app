@@ -34,7 +34,7 @@ async function watchMovement({ page, button }: TryOn, name: string) {
       const canvas = document.querySelector<HTMLCanvasElement>('canvas[data-engine]')!
       context.drawImage(canvas, 0, 0, copy.width, copy.height)
       const { data } = context.getImageData(0, 0, copy.width, copy.height)
-      const [video, panel] = [getBox('.video-stage'), getBox('.controls')]
+      const [video, panel] = [getBox('.video-stage'), getBox('.panel')]
       return {
         gap: isSideways ? panel.left - video.right : panel.top - video.bottom,
         jewelry: data.filter((value, i) => i % 4 === 3 && value > 100).length,

@@ -1,41 +1,24 @@
-import type { Landmark } from './hand'
+import {
+  FINGER_JOINTS,
+  INDEX_KNUCKLE,
+  MIDDLE_KNUCKLE,
+  PINKY_KNUCKLE,
+  RING_KNUCKLE,
+  WRIST,
+  type Landmark,
+} from './hand'
 
-// Pairs of MediaPipe landmarks joined by a bone
-const BONES = [
-  ...[
-    [0, 1],
-    [1, 2],
-    [2, 3],
-    [3, 4],
-  ],
-  ...[
-    [0, 5],
-    [5, 6],
-    [6, 7],
-    [7, 8],
-  ],
-  ...[
-    [5, 9],
-    [9, 10],
-    [10, 11],
-    [11, 12],
-  ],
-  ...[
-    [9, 13],
-    [13, 14],
-    [14, 15],
-    [15, 16],
-  ],
-  ...[
-    [13, 17],
-    [0, 17],
-    [17, 18],
-    [18, 19],
-    [19, 20],
-  ],
+const { thumb, ...fingers } = FINGER_JOINTS
+
+// Joints connected one after another
+const LINES = [
+  [WRIST, INDEX_KNUCKLE, MIDDLE_KNUCKLE, RING_KNUCKLE, PINKY_KNUCKLE, WRIST],
+  // The thumb has one more joint inside the palm
+  [WRIST, 1, ...thumb],
+  ...Object.values(fingers),
 ]
 
-/** Draws the detected bones and joints over the video. */
+/** Draws the detected joints and the lines between them over the video. */
 export function drawHand(canvas: HTMLCanvasElement, landmarks: Landmark[] | null) {
   const context = canvas.getContext('2d')
   if (!context) return
@@ -49,9 +32,10 @@ export function drawHand(canvas: HTMLCanvasElement, landmarks: Landmark[] | null
   if (!landmarks) return
 
   context.beginPath()
-  for (const [from, to] of BONES) {
-    context.moveTo(landmarks[from].x * width, landmarks[from].y * height)
-    context.lineTo(landmarks[to].x * width, landmarks[to].y * height)
+  for (const joints of LINES) {
+    const [start, ...rest] = joints.map((joint) => landmarks[joint])
+    context.moveTo(start.x * width, start.y * height)
+    for (const { x, y } of rest) context.lineTo(x * width, y * height)
   }
   context.stroke()
 

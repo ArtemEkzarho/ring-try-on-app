@@ -84,10 +84,10 @@ export class TryOn {
         return { left, top, right, bottom }
       }
       return {
-        view: getEdges('.camera-container'),
+        view: getEdges('.view'),
         video: getEdges('.video-stage'),
         jewelry: getEdges('canvas[data-engine]'),
-        panel: getEdges('.controls'),
+        panel: getEdges('.panel'),
         tab: getEdges('.panel-tab'),
         shutter: getEdges('.shutter-btn'),
       }
@@ -97,7 +97,7 @@ export class TryOn {
   getOverflow = () =>
     this.page.evaluate(() => {
       const root = document.documentElement
-      const panel = document.querySelector('.controls')
+      const panel = document.querySelector('.panel')
       const getRight = (element: Element) => element.getBoundingClientRect().right
       const controls = document.querySelectorAll(
         ['.language-btn', '.metal-swatch', '.slider', '.text-btn', '.tool-btn']

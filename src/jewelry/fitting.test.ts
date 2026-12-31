@@ -40,10 +40,10 @@ describe('fitting jewelry', () => {
   })
 
   it('puts a piece on again the way it was worn', () => {
-    const look = { position: 0.6, turn: -90, isFlipped: true, metal: 'rose' } as const
-    const worn = adjustSelected(wear('ring', 'wrist'), look)
+    const details = { position: 0.6, turn: -90, isFlipped: true, metal: 'rose' } as const
+    const worn = adjustSelected(wear('ring', 'wrist'), details)
     const again = toggleSpot(toggleSpot(worn, 'wrist'), 'wrist')
-    expect(getSelected(again)).toEqual({ spot: 'wrist', ...look })
+    expect(getSelected(again)).toEqual({ spot: 'wrist', ...details })
   })
 
   it('adjusts only the selected piece', () => {

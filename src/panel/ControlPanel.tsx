@@ -33,7 +33,7 @@ export function ControlPanel({
   const tabName = isPanelVisible ? texts.hidePanel : texts.showPanel
 
   return (
-    <div ref={ref} className="controls">
+    <div ref={ref} className="panel">
       <button className="panel-tab" onClick={onToggle} aria-label={tabName} title={tabName}>
         <Icon name="chevron" />
       </button>

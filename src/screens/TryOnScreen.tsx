@@ -31,7 +31,7 @@ export function TryOnScreen({
 }: TryOnScreenProps) {
   const texts = useTexts()
   const { videoRef, status: cameraStatus, facingMode, canSwitch, startCamera, stopCamera } = camera
-  const { placements, isJewelryVisible, arePointsVisible, isPanelVisible } = settings
+  const { isJewelryVisible, arePointsVisible, isPanelVisible } = settings
   const isCameraOn = cameraStatus === 'on'
   const isMirrored = facingMode === 'user'
   // Loads alongside the permission prompt and survives switching cameras
@@ -56,6 +56,7 @@ export function TryOnScreen({
   const { photo, hasFailed: hasPhotoFailed, take: takePhoto, close: closePhoto } = usePhoto()
   const panel = usePanel({
     panelRef,
+    viewRef,
     stageRef,
     isVisible: isPanelVisible,
     onChange: (isPanelVisible) => updateSettings({ isPanelVisible }),
@@ -84,11 +85,11 @@ export function TryOnScreen({
   const getHint = () => {
     if (hasPhotoFailed) return texts.photoError
     if (isHandVisible) return ''
-    const isBraceletOn = placements.some(({ spot }) => spot === 'wrist')
+    const isBraceletOn = fitting.placements.some(({ spot }) => spot === 'wrist')
     return isBraceletOn ? texts.showHandAndWrist : texts.showHand
   }
 
-  const renderOverlay = () => {
+  const renderStatus = () => {
     if (cameraStatus === 'error') {
       return (
         <ErrorMessage
@@ -143,7 +144,7 @@ export function TryOnScreen({
   return (
     <main className={isPanelVisible ? 'try-on' : 'try-on is-panel-hidden'} {...panel.swipeHandlers}>
       {header}
-      <div ref={viewRef} className="camera-container">
+      <div ref={viewRef} className="view">
         <div
           ref={stageRef}
           className={isMirrored ? 'video-stage is-mirrored' : 'video-stage'}
@@ -173,10 +174,10 @@ export function TryOnScreen({
             onStatusChange={setJewelryStatus}
             canvasRef={jewelryCanvasRef}
             handStore={handStore}
-            placements={placements}
+            placements={fitting.placements}
           />
         </div>
-        {renderOverlay()}
+        {renderStatus()}
         <button className="close-btn" onClick={stopCamera} aria-label={texts.closeCamera}>
           <Icon name="close" />
         </button>

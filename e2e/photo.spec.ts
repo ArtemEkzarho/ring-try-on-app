@@ -52,8 +52,8 @@ for (const camera of ['front', 'back']) {
       })
     }
     await tryOn.openCamera(LOOK)
-    const screenshot = await page.locator('.camera-container').screenshot({
-      style: '.camera-container > :not(.video-stage), .panel-tab { visibility: hidden !important }',
+    const screenshot = await page.locator('.view').screenshot({
+      style: '.view > :not(.video-stage), .panel-tab { visibility: hidden !important }',
     })
     await takePhoto(tryOn)
     const { asSeen, mirrored } = await compareWithScreen(tryOn, screenshot)

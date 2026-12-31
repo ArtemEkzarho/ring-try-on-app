@@ -1,9 +1,11 @@
 interface PanelDragOptions {
   /** The screen the panel hides behind the edge of */
   screen: HTMLElement
-  panel: HTMLElement
-  /** The video, inside of the view it is cut off by */
+  /** Gets the place of the panel */
+  view: HTMLElement
+  /** Fills the view and is cut off by it */
   stage: HTMLElement
+  panel: HTMLElement
   isSideways: boolean
   /** Whether the panel is on the screen when the drag starts */
   isVisible: boolean
@@ -13,8 +15,14 @@ interface PanelDragOptions {
  * Moves the panel by hand, and the video with it, as if the view was already changing its size.
  * Everything is measured once at the start, so following the finger needs no layout.
  */
-export function startPanelDrag({ screen, panel, stage, isSideways, isVisible }: PanelDragOptions) {
-  const view = stage.parentElement ?? screen
+export function startPanelDrag({
+  screen,
+  view,
+  stage,
+  panel,
+  isSideways,
+  isVisible,
+}: PanelDragOptions) {
   const panelSize = isSideways ? panel.offsetWidth : panel.offsetHeight
   const screenBox = screen.getBoundingClientRect()
   const panelBox = panel.getBoundingClientRect()
