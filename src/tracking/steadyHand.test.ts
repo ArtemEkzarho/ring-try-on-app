@@ -14,7 +14,7 @@ describe('createHandSteadier', () => {
     expect(createHandSteadier()(seen('right'))?.isLeft).toBe(false)
   })
 
-  it('does not turn a bracelet around when single frames mix up the hands', () => {
+  it('does not turn the jewelry around when single frames mix up the hands', () => {
     const steady = createHandSteadier()
     for (let i = 0; i < 5; i++) steady(seen('left'))
     const sides = [seen('right'), seen('left'), seen('right'), seen('right')].map(

@@ -17,7 +17,7 @@ export function createHandSteadier() {
       previous = null
       return null
     }
-    // Left and right get mixed up in single frames, which would turn a bracelet around
+    // Left and right get mixed up in single frames, which would turn the jewelry around
     if (!previous) leftVotes = 0
     leftVotes = Math.max(-MAX_VOTES, Math.min(MAX_VOTES, leftVotes + (next.isLeft ? 1 : -1)))
     previous = {

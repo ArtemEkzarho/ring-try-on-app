@@ -213,13 +213,34 @@ describe('getJewelryTransform', () => {
       }
     })
 
-    it('shows its other side when the hand turns over', () => {
-      const back = hand({ 5: [0.45, 0.5], 9: [0.5, 0.5], 10: [0.5, 0.3], 17: [0.6, 0.5] })
-      const palm = hand({ 5: [0.55, 0.5], 9: [0.5, 0.5], 10: [0.5, 0.3], 17: [0.4, 0.5] })
-      const facing = (landmarks: Hand) =>
-        FACE.clone().applyQuaternion(place(landmarks, false).rotation).z
-      expect(facing(back) * facing(palm)).toBeLessThan(0)
-    })
+    it.each(['middle', 'thumb'] as const)(
+      'keeps its front on the back of either hand: %s',
+      (spot) => {
+        // Fingers up, the thumb on the side of the index finger
+        const thumbOnTheLeft = {
+          ...{ 0: [0.5, 0.8], 2: [0.42, 0.65], 3: [0.36, 0.55], 4: [0.32, 0.48] },
+          ...{ 5: [0.45, 0.5], 9: [0.5, 0.5], 10: [0.5, 0.3], 13: [0.55, 0.5], 17: [0.6, 0.5] },
+        } satisfies Record<number, [number, number]>
+        const thumbOnTheRight = Object.fromEntries(
+          Object.entries(thumbOnTheLeft).map(([joint, [x, y]]) => [joint, [1 - x, y]])
+        ) as typeof thumbOnTheLeft
+        const front = (on: Hand) => {
+          const { rotation } = getJewelryTransform(on, STAGE, {
+            spot,
+            position: 0.1,
+            isFlipped: false,
+          })
+          return FACE.clone().applyQuaternion(rotation).z
+        }
+
+        const [right, left] = [false, true]
+        expect(front(hand(thumbOnTheLeft, right))).toBeCloseTo(1)
+        expect(front(hand(thumbOnTheRight, left))).toBeCloseTo(1)
+        // Palms to the camera
+        expect(front(hand(thumbOnTheRight, right))).toBeCloseTo(-1)
+        expect(front(hand(thumbOnTheLeft, left))).toBeCloseTo(-1)
+      }
+    )
   })
 })
 

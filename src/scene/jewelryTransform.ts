@@ -69,20 +69,20 @@ export function getJewelryTransform(
   const alongHand = middleKnuckle.clone().sub(wrist).normalize()
   const acrossKnuckles = pinkyKnuckle.clone().sub(indexKnuckle)
 
+  // Where the front of a piece looks. The same knuckles are mirrored on the other hand.
+  const getBackOfHand = (along: THREE.Vector3) =>
+    new THREE.Vector3().crossVectors(acrossKnuckles, along).multiplyScalar(isLeft ? -1 : 1)
+
   if (spot === 'wrist') {
     const holeWidth = acrossKnuckles.length() * WRIST_WIDTH
     const { start, end } = FOREARM_RANGE
     // Only the hand is detected, so the arm is assumed to continue in line with it
     const distance = holeWidth * (start + position * (end - start))
 
-    // The front of a bracelet is on the back of the hand and its gap on the palm side. The same
-    // knuckles are mirrored on the other hand.
-    const backOfHand = new THREE.Vector3().crossVectors(acrossKnuckles, alongHand)
-    if (isLeft) backOfHand.negate()
-
     return {
       position: wrist.clone().addScaledVector(alongHand, -distance),
-      rotation: getRotation(alongHand, backOfHand, isFlipped),
+      // The gap of a bracelet is opposite to its front, on the palm side
+      rotation: getRotation(alongHand, getBackOfHand(alongHand), isFlipped),
       holeWidth,
     }
   }
@@ -94,10 +94,7 @@ export function getJewelryTransform(
 
   // Turns the ring together with the hand. The thumb points along the row of knuckles, so it
   // needs the direction of the palm instead of its own.
-  const outward = new THREE.Vector3().crossVectors(
-    acrossKnuckles,
-    spot === 'thumb' ? alongHand : direction
-  )
+  const outward = getBackOfHand(spot === 'thumb' ? alongHand : direction)
 
   return {
     // Depth is relative to the wrist; it decides which ring is in front when fingers overlap
