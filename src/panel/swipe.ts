@@ -24,16 +24,10 @@ export function recognizeSwipe(distance: number, across: number): 'unclear' | 's
 export const getProgress = (distance: number, range: number) =>
   Math.min(Math.max((distance - SWIPE_START) / range, 0), 1)
 
-const keepRecent = (moves: Move[], now: number) =>
-  moves.filter(({ time }) => now - time < SPEED_WINDOW)
-
-/** Adds a move and forgets the ones too old to matter for the speed. */
-export const addMove = (moves: Move[], move: Move) => [...keepRecent(moves, move.time), move]
-
 /** Whether a finger lifted now has gone far or fast enough. */
 export function isSwipeCompleted(progress: number, moves: Move[], liftedAt: number) {
   // A finger that rested before it was lifted has no recent moves and so no speed
-  const recent = keepRecent(moves, liftedAt)
+  const recent = moves.filter(({ time }) => liftedAt - time < SPEED_WINDOW)
   const [first, last] = [recent.at(0), recent.at(-1)]
   const speed =
     first && last && last.time > first.time

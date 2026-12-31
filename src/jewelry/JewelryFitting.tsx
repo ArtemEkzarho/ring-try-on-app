@@ -1,8 +1,9 @@
-import { useState, type CSSProperties } from 'react'
+import type { CSSProperties } from 'react'
 import { useTexts } from '../i18n/texts'
 import { Icon } from '../ui/Icon'
 import { MetalPicker } from './MetalPicker'
-import { createPlacement, locateOnFinger, SPOTS, type Placement, type Spot } from './placement'
+import { createPlacement, locateOnFinger, SPOTS, type Placement } from './placement'
+import { useFitting } from './useFitting'
 
 // Where the band is on the drawn finger or arm, 0 = bottom, 1 = top
 const getHeight = ({ spot, position }: Placement) => {
@@ -21,31 +22,7 @@ interface JewelryFittingProps {
 /** Fingers and a wrist to put jewelry on, and controls for the selected piece. */
 export function JewelryFitting({ placements, onChange, size }: JewelryFittingProps) {
   const texts = useTexts()
-  const [selectedSpot, setSelectedSpot] = useState(placements.at(-1)?.spot)
-  // Put on again, a piece looks the same, so two taps select it without losing anything
-  const [takenOff, setTakenOff] = useState<Partial<Record<Spot, Placement>>>({})
-  const selected = placements.find(({ spot }) => spot === selectedSpot)
-
-  const toggleSpot = (spot: Spot) => {
-    const worn = placements.find((placement) => placement.spot === spot)
-    if (worn) {
-      const remaining = placements.filter((placement) => placement !== worn)
-      setTakenOff({ ...takenOff, [spot]: worn })
-      onChange(remaining)
-      if (spot === selectedSpot) setSelectedSpot(remaining.at(-1)?.spot)
-    } else {
-      // Most people match their metals
-      onChange([...placements, takenOff[spot] ?? createPlacement(spot, selected?.metal)])
-      setSelectedSpot(spot)
-    }
-  }
-
-  const updateSelected = (change: Partial<Placement>) =>
-    onChange(
-      placements.map((placement) =>
-        placement.spot === selectedSpot ? { ...placement, ...change } : placement
-      )
-    )
+  const { selected, toggle, adjust } = useFitting(placements, onChange)
 
   const describePosition = ({ spot, position }: Placement) => {
     if (spot === 'wrist') return texts.upTheArm(Math.round(position * 100))
@@ -65,11 +42,11 @@ export function JewelryFitting({ placements, onChange, size }: JewelryFittingPro
               aria-label={texts.spots[id].fullName}
               title={texts.spots[id].fullName}
               aria-pressed={placement !== undefined}
-              aria-current={placement !== undefined && id === selectedSpot}
+              aria-current={placement !== undefined && id === selected?.spot}
               style={
                 { '--band-height': getHeight(placement ?? createPlacement(id)) } as CSSProperties
               }
-              onClick={() => toggleSpot(id)}
+              onClick={() => toggle(id)}
             >
               <span className="spot-shape" />
             </button>
@@ -84,7 +61,7 @@ export function JewelryFitting({ placements, onChange, size }: JewelryFittingPro
             <MetalPicker
               pieceName={texts.spots[selected.spot].fullName}
               metal={selected.metal}
-              onChange={(metal) => updateSelected({ metal })}
+              onChange={(metal) => adjust({ metal })}
             />
           </div>
           <div className="adjust-row" title={texts.position}>
@@ -98,7 +75,7 @@ export function JewelryFitting({ placements, onChange, size }: JewelryFittingPro
               max={1}
               step={0.005}
               value={selected.position}
-              onChange={(event) => updateSelected({ position: event.target.valueAsNumber })}
+              onChange={(event) => adjust({ position: event.target.valueAsNumber })}
             />
           </div>
           <div className="adjust-row" title={texts.turn}>
@@ -112,12 +89,12 @@ export function JewelryFitting({ placements, onChange, size }: JewelryFittingPro
               max={180}
               step={5}
               value={selected.turn}
-              onChange={(event) => updateSelected({ turn: event.target.valueAsNumber })}
+              onChange={(event) => adjust({ turn: event.target.valueAsNumber })}
             />
             <button
               className="text-btn"
               aria-pressed={selected.isFlipped}
-              onClick={() => updateSelected({ isFlipped: !selected.isFlipped })}
+              onClick={() => adjust({ isFlipped: !selected.isFlipped })}
             >
               {texts.flip}
               <span className="visually-hidden"> {texts.spots[selected.spot].piece}</span>

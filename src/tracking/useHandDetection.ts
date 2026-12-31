@@ -1,13 +1,9 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { drawHand } from './drawHand'
-import type { Hand } from './hand'
 import type { DetectionRequest, DetectionResponse } from './handDetection.worker'
 import { createHandStore } from './handStore'
 import { mixLight, NEUTRAL_LIGHT, type Light } from './light'
-import { smoothLandmarks } from './smoothLandmarks'
-
-// Frames it takes to change the mind about which hand it is
-const MAX_VOTES = 10
+import { createHandSteadier } from './steadyHand'
 
 // Share of the way to the measured light covered with each frame, so it never jumps
 const LIGHT_EASING = 0.08
@@ -43,18 +39,8 @@ export const useHandDetection = (
     let isStopped = false
     let animationFrame = 0
     let lastVideoTime = -1
-    let leftVotes = 0
     let measuredLight: Light | null = null
-
-    const steadyHand = (previous: Hand | null, next: Hand): Hand => {
-      // Left and right get mixed up in single frames, which would turn a bracelet around
-      if (!previous) leftVotes = 0
-      leftVotes = Math.max(-MAX_VOTES, Math.min(MAX_VOTES, leftVotes + (next.isLeft ? 1 : -1)))
-      return {
-        landmarks: smoothLandmarks(previous?.landmarks ?? null, next.landmarks),
-        isLeft: leftVotes > 0,
-      }
-    }
+    const steadyHand = createHandSteadier()
 
     const fail = () => {
       isStopped = true
@@ -112,7 +98,7 @@ export const useHandDetection = (
         if (measuredLight) {
           handStore.setLight(mixLight(handStore.getLight(), measuredLight, LIGHT_EASING))
         }
-        handStore.set(data.hand && steadyHand(handStore.get(), data.hand))
+        handStore.set(steadyHand(data.hand))
         if (pointsCanvasRef.current) {
           drawHand(pointsCanvasRef.current, handStore.get()?.landmarks ?? null)
         }

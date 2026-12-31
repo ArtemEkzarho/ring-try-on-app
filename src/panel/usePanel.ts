@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, type MouseEvent, type PointerEvent, type RefObject } from 'react'
 import { glide } from './glide'
 import { startPanelDrag, type PanelDrag } from './panelDrag'
-import { addMove, getProgress, isSwipeCompleted, recognizeSwipe, type Move } from './swipe'
+import { getProgress, isSwipeCompleted, recognizeSwipe, type Move } from './swipe'
 
 // Swipes don't start here: sliders are dragged themselves, and an open photo covers the panel
 const NOT_SWIPED = 'input[type="range"], dialog, .site-header'
@@ -95,7 +95,7 @@ export function usePanel({ panelRef, stageRef, isVisible, onChange }: PanelOptio
     }
 
     touch.progress = getProgress(distance, touch.drag.range)
-    touch.moves = addMove(touch.moves, { time: event.timeStamp, distance })
+    touch.moves.push({ time: event.timeStamp, distance })
     touch.drag.show(touch.progress)
   }
 
