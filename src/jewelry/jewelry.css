@@ -1,0 +1,215 @@
+.metal-picker {
+  display: flex;
+  margin-right: -10px;
+  border: none;
+}
+
+.metal-option {
+  position: relative;
+  width: 42px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.metal-swatch {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--metal));
+  box-shadow: 0 0 0 1px var(--ink);
+}
+
+.metal-option:has(:checked) .metal-swatch {
+  box-shadow:
+    0 0 0 1px var(--ink),
+    0 0 0 3px var(--page),
+    0 0 0 5px var(--ink);
+}
+
+.metal-option:has(:focus-visible) {
+  outline: 2px solid var(--ink);
+}
+
+.fitting {
+  --spot-height: 60px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+
+.spots {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr)) minmax(0, 1.4fr);
+  gap: 6px;
+}
+
+.fitting-large {
+  /* Shrinks faster on short phones, where everything else keeps its size */
+  --spot-height: clamp(68px, min(23dvh, 45dvh - 192px), 240px);
+}
+
+.fitting-large .spots {
+  gap: 10px;
+}
+
+.spot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  min-height: calc(var(--spot-height) + 8px);
+  background: none;
+}
+
+.spot-shape {
+  --length: 1;
+  position: relative;
+  width: min(100%, var(--spot-height) * 0.42);
+  height: calc(var(--spot-height) * var(--length));
+  border-radius: 999px 999px 0 0;
+  background: var(--surface);
+  transition: background-color 200ms;
+}
+
+.spot-thumb .spot-shape {
+  --length: 0.6;
+}
+
+.spot-index .spot-shape {
+  --length: 0.88;
+}
+
+.spot-ring .spot-shape {
+  --length: 0.92;
+}
+
+.spot-pinky .spot-shape {
+  --length: 0.7;
+}
+
+/* A piece of the arm, cut off at both ends */
+.spot-wrist {
+  padding-left: 6px;
+}
+
+.spot-wrist .spot-shape {
+  --length: 0.7;
+  width: min(100%, var(--spot-height) * 0.62);
+  border-radius: 4px 4px 0 0;
+}
+
+/* The metal band slides onto the finger or arm and shows where the piece sits */
+.spot-shape::after {
+  content: '';
+  position: absolute;
+  inset: auto -3px calc(var(--band-height) * 100%);
+  height: max(6px, var(--spot-height) * 0.07);
+  margin-bottom: calc(max(6px, var(--spot-height) * 0.07) / -2);
+  border-radius: 4px;
+  background: linear-gradient(90deg, var(--metal));
+  box-shadow: 0 0 0 1px var(--ink);
+  opacity: 0;
+  transform: translateY(calc(var(--spot-height) * -0.25));
+  transition:
+    transform 260ms cubic-bezier(0.2, 0.8, 0.3, 1),
+    bottom 80ms linear,
+    opacity 160ms;
+}
+
+.spot[aria-pressed='true'] .spot-shape {
+  background: var(--ink);
+}
+
+.spot[aria-pressed='true'] .spot-shape::after {
+  opacity: 1;
+  transform: none;
+}
+
+/* Marks the piece the controls below belong to */
+.spot::after {
+  content: '';
+  width: min(100%, var(--spot-height) * 0.42);
+  height: 2px;
+  border-radius: 1px;
+}
+
+.spot[aria-current='true']::after {
+  background: var(--ink);
+}
+
+/* Controls for the selected piece */
+.adjust {
+  min-height: 120px;
+}
+
+.adjust-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 40px;
+  font-size: 0.9375rem;
+}
+
+.adjust-row > .icon {
+  flex: none;
+  width: 22px;
+  height: 22px;
+}
+
+.adjust-name {
+  flex: 1;
+  font-weight: 500;
+}
+
+.adjust-hint {
+  display: grid;
+  place-content: center;
+  text-align: center;
+  text-wrap: balance;
+  color: var(--ink-muted);
+}
+
+.slider {
+  appearance: none;
+  flex: 1;
+  min-width: 0;
+  height: 40px;
+  background: none;
+  cursor: pointer;
+  /* Let vertical swipes scroll, keep horizontal ones for the slider */
+  touch-action: pan-y;
+}
+
+.slider::-webkit-slider-runnable-track {
+  height: 1px;
+  background: var(--ink);
+}
+
+.slider::-moz-range-track {
+  height: 1px;
+  background: var(--ink);
+}
+
+/* The thumb is the ring seen from the side */
+.slider::-webkit-slider-thumb {
+  appearance: none;
+  width: 14px;
+  height: 30px;
+  margin-top: -15px;
+  border-radius: 3px;
+  background: linear-gradient(var(--metal));
+  box-shadow: 0 0 0 1px var(--ink);
+}
+
+.slider::-moz-range-thumb {
+  width: 14px;
+  height: 30px;
+  border: none;
+  border-radius: 3px;
+  background: linear-gradient(var(--metal));
+  box-shadow: 0 0 0 1px var(--ink);
+}

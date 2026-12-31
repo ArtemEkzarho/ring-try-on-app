@@ -1,0 +1,77 @@
+/* Jewellery catalogue: white page, black type and lines, the metal is the only decoration */
+:root {
+  --page: #ffffff;
+  --ink: #000000;
+  --ink-muted: #5c5c5c;
+  --surface: #ececec;
+  --line: #cccccc;
+  --radius: 8px;
+  --header-height: clamp(44px, 8dvh, 60px);
+
+  color-scheme: light;
+}
+
+/* Colors along a shiny band of metal */
+:root,
+.metal-silver {
+  --metal: #6f7276, #f4f5f6 28%, #a5a8ac 48%, #ffffff 66%, #7d8084;
+}
+
+.metal-gold {
+  --metal: #7d5a17, #fbe3a0 28%, #c8963a 48%, #fff2c9 66%, #8f6a22;
+}
+
+.metal-rose {
+  --metal: #8a4a3c, #f8cfc0 28%, #cd8571 48%, #ffe6dc 66%, #985646;
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  font-family: Rubik, system-ui, sans-serif;
+  font-size: 1rem;
+  line-height: 1.5;
+  color: var(--ink);
+  background: var(--page);
+  /* Prevent pull-to-refresh on mobile */
+  overscroll-behavior-y: contain;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  border: none;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 1ms !important;
+  }
+}

@@ -1,0 +1,156 @@
+.try-on {
+  height: 100vh;
+  height: 100dvh;
+  position: relative;
+  /* The panel leaves the screen, and the video reaches under it */
+  overflow: hidden;
+  /* Up and down swipes move the panel */
+  touch-action: pan-x pinch-zoom;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+}
+
+/* The camera gets the whole phone screen */
+.try-on .site-header {
+  display: none;
+}
+
+.camera-container {
+  position: relative;
+  background: var(--surface);
+  container-type: size;
+}
+
+/* Has the exact shape of the video, so everything layered on it lines up with the frame */
+.video-stage {
+  --video-aspect: 1.7778;
+  --stage-width: max(100cqw, 100cqh * var(--video-aspect));
+  position: absolute;
+  top: calc((100cqh - var(--stage-width) / var(--video-aspect)) / 2);
+  left: calc((100cqw - var(--stage-width)) / 2);
+  width: var(--stage-width);
+  aspect-ratio: var(--video-aspect);
+}
+
+.video-stage.is-mirrored {
+  transform: scaleX(-1);
+}
+
+.stage-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.stage-layer.is-hidden {
+  visibility: hidden;
+}
+
+.close-btn {
+  position: absolute;
+  top: max(12px, env(safe-area-inset-top));
+  right: max(12px, env(safe-area-inset-right));
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--ink);
+  border-radius: var(--radius);
+  background: var(--page);
+}
+
+.stage-message {
+  position: absolute;
+  inset: 0;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  text-align: center;
+  background: rgb(255 255 255 / 0.9);
+}
+
+.stage-message p {
+  max-width: 32ch;
+  text-wrap: balance;
+}
+
+.stage-hint {
+  position: absolute;
+  left: 50%;
+  /* Above the shutter */
+  bottom: 92px;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100% - 32px);
+  padding: 8px 18px;
+  border: 1px solid var(--ink);
+  border-radius: var(--radius);
+  background: var(--page);
+  text-align: center;
+}
+
+.stage-hint:empty {
+  display: none;
+}
+
+.shutter-btn {
+  position: absolute;
+  left: 50%;
+  bottom: 16px;
+  width: 60px;
+  height: 60px;
+  margin-left: -30px;
+  border: 1px solid var(--ink);
+  border-radius: 50%;
+  background: var(--page);
+  box-shadow:
+    inset 0 0 0 4px var(--page),
+    inset 0 0 0 6px var(--ink);
+}
+
+.is-panel-hidden .shutter-btn {
+  bottom: calc(16px + env(safe-area-inset-bottom));
+}
+
+.is-panel-hidden .stage-hint {
+  bottom: calc(92px + env(safe-area-inset-bottom));
+}
+
+.shutter-btn:active {
+  background: var(--ink);
+}
+
+.shutter-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* Phone on its side, and larger screens: controls move next to the camera */
+@media (min-width: 900px), (orientation: landscape) and (max-height: 520px) {
+  .try-on {
+    /* The notch takes none of the room for the controls */
+    --panel-width: calc(clamp(304px, 30vw, 360px) + max(0px, env(safe-area-inset-right) - 16px));
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr) var(--panel-width);
+    touch-action: pan-y pinch-zoom;
+  }
+
+  .try-on.is-panel-hidden {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (min-width: 900px) {
+  .try-on {
+    grid-template-rows: var(--header-height) minmax(0, 1fr);
+  }
+
+  .try-on .site-header {
+    display: flex;
+    grid-column: 1 / -1;
+  }
+}

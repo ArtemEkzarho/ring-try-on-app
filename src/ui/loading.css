@@ -1,0 +1,63 @@
+/* A metal band turning around its own axis */
+.ring-spinner {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: conic-gradient(var(--metal));
+  mask: radial-gradient(closest-side, transparent 76%, #000 78%);
+  animation: turn 1.8s linear infinite;
+}
+
+@keyframes turn {
+  from {
+    transform: perspective(300px) rotateY(0);
+  }
+  to {
+    transform: perspective(300px) rotateY(360deg);
+  }
+}
+
+.loading-steps {
+  list-style: none;
+  display: grid;
+  gap: 6px;
+  text-align: left;
+}
+
+.loading-step {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--ink-muted);
+}
+
+.loading-step::before {
+  content: '';
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid var(--ink-muted);
+  animation: pulse 1.2s ease-in-out infinite alternate;
+}
+
+.loading-step.is-done {
+  color: var(--ink);
+}
+
+.loading-step.is-done::before {
+  border-color: var(--ink);
+  background: var(--ink);
+  animation: none;
+}
+
+@keyframes pulse {
+  to {
+    opacity: 0.3;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ring-spinner {
+    animation-duration: 6s;
+  }
+}

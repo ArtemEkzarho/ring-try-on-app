@@ -1,0 +1,39 @@
+.site-header {
+  height: var(--header-height);
+  padding: 0 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  /* Above the video, which is cut off by it */
+  position: relative;
+  z-index: 1;
+  background: var(--ink);
+  color: var(--page);
+  font-size: 1.125rem;
+  font-weight: 500;
+}
+
+.languages {
+  display: flex;
+  margin-right: -10px;
+}
+
+.language-btn {
+  min-height: 44px;
+  padding: 0 10px;
+  background: none;
+  font-size: 0.9375rem;
+  font-weight: 400;
+  opacity: 0.7;
+}
+
+.language-btn[aria-pressed='true'] {
+  opacity: 1;
+  text-decoration: underline 1px;
+  text-underline-offset: 5px;
+}
+
+.language-btn:focus-visible {
+  outline-color: var(--page);
+  outline-offset: -4px;
+}

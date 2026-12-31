@@ -1,0 +1,51 @@
+.photo-dialog {
+  width: fit-content;
+  max-width: calc(100vw - 32px);
+  max-height: none;
+  margin: auto;
+  border: 1px solid var(--ink);
+  border-radius: var(--radius);
+  background: var(--page);
+  color: var(--ink);
+  overflow: hidden;
+}
+
+.photo-dialog::backdrop {
+  background: rgb(0 0 0 / 0.7);
+}
+
+.photo-content {
+  display: grid;
+  justify-items: center;
+}
+
+/* Keeps its shape and leaves room for the buttons */
+.photo {
+  display: block;
+  max-width: 100%;
+  max-height: calc(100vh - 230px);
+  max-height: calc(100dvh - 230px);
+}
+
+.photo-actions {
+  width: 100%;
+  min-width: 260px;
+  padding: 16px;
+  display: grid;
+  gap: 8px;
+}
+
+@media (orientation: landscape) and (max-height: 520px) {
+  .photo-content {
+    grid-template-columns: auto 260px;
+  }
+
+  .photo {
+    max-width: calc(100vw - 294px);
+    max-height: calc(100dvh - 34px);
+  }
+
+  .photo-actions {
+    align-content: end;
+  }
+}

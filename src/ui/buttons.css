@@ -1,0 +1,54 @@
+.icon {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.primary-btn,
+.secondary-btn {
+  min-height: 52px;
+  padding: 0 32px;
+  display: inline-grid;
+  place-items: center;
+  text-decoration: none;
+  border: 1px solid var(--ink);
+  border-radius: var(--radius);
+  background: var(--ink);
+  color: var(--page);
+  font-weight: 500;
+}
+
+.secondary-btn {
+  background: var(--page);
+  color: var(--ink);
+}
+
+.primary-btn:active {
+  background: var(--page);
+  color: var(--ink);
+}
+
+.text-btn {
+  min-height: 44px;
+  padding: 0 4px;
+  background: none;
+  color: var(--ink-muted);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.text-btn[aria-pressed='true'] {
+  color: var(--ink);
+  font-weight: 500;
+}
+
+@media (hover: hover) {
+  .primary-btn:hover {
+    background: var(--page);
+    color: var(--ink);
+  }
+}
