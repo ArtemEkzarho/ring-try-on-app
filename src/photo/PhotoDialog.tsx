@@ -1,11 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useTexts } from '../i18n/texts'
 import { Icon } from '../ui/Icon'
-
-export interface Photo {
-  file: File
-  url: string
-}
+import type { Photo } from './usePhoto'
 
 /** Some apps accept only the photo, others also the link that opens the same look. */
 const getShareData = (file: File, title: string): ShareData | null => {

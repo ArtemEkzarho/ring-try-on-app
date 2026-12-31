@@ -68,3 +68,5 @@ export const useCamera = () => {
 
   return { videoRef, status, facingMode, canSwitch, startCamera, stopCamera }
 }
+
+export type Camera = ReturnType<typeof useCamera>

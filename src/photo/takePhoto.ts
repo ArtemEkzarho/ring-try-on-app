@@ -29,7 +29,7 @@ export function getPhotoLayout(view: Box, stage: Box, sharpestLayerWidth: number
 const waitForRepaint = () =>
   new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve)))
 
-interface PhotoOptions {
+export interface PhotoOptions {
   view: HTMLElement
   /** Canvases of the same shape, from the bottom to the top */
   layers: HTMLCanvasElement[]
