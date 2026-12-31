@@ -14,30 +14,33 @@ function hand(joints: Record<number, [number, number, number?]>, isLeft = false)
   return { landmarks, isLeft }
 }
 
+/** Where the hole of the jewelry points. */
+const getAxis = (rotation: THREE.Quaternion) => new THREE.Vector3(1, 0, 0).applyQuaternion(rotation)
+
 // Middle finger pointing straight up, on the vertical centre line of the frame
 const FINGER_UP = hand({ 5: [0.45, 0.5], 9: [0.5, 0.5], 10: [0.5, 0.3], 13: [0.55, 0.5] })
 
 describe('getJewelryTransform', () => {
   it('points the ring axis along the finger as seen on screen', () => {
-    const { direction } = getJewelryTransform(FINGER_UP, STAGE, {
+    const { rotation } = getJewelryTransform(FINGER_UP, STAGE, {
       spot: 'middle',
       position: 0.1,
       isFlipped: false,
     })
-    expect(direction.x).toBeCloseTo(0)
-    expect(direction.y).toBeCloseTo(1)
+    expect(getAxis(rotation).x).toBeCloseTo(0)
+    expect(getAxis(rotation).y).toBeCloseTo(1)
   })
 
   it('accounts for the frame aspect ratio when the finger is diagonal', () => {
     // 160px right and 160px up on a 1600x900 stage is exactly 45 degrees
-    const diagonal = hand({ 9: [0.5, 0.5], 10: [0.6, 0.5 - 160 / 900] })
-    const { direction } = getJewelryTransform(diagonal, STAGE, {
+    const diagonal = hand({ 5: [0.45, 0.5], 9: [0.5, 0.5], 10: [0.6, 0.5 - 160 / 900] })
+    const { rotation } = getJewelryTransform(diagonal, STAGE, {
       spot: 'middle',
       position: 0.1,
       isFlipped: false,
     })
-    expect(direction.x).toBeCloseTo(Math.SQRT1_2)
-    expect(direction.y).toBeCloseTo(Math.SQRT1_2)
+    expect(getAxis(rotation).x).toBeCloseTo(Math.SQRT1_2)
+    expect(getAxis(rotation).y).toBeCloseTo(Math.SQRT1_2)
   })
 
   it('places the ring on the finger in stage units, not in a fixed -1..1 square', () => {
@@ -76,19 +79,20 @@ describe('getJewelryTransform', () => {
     { finger: 'pinky', x: 640 },
   ] as const)('puts the ring on the $finger finger when it is chosen', ({ finger, x }) => {
     const spread = hand({
+      0: [0.5, 0.9],
       ...{ 2: [0.1, 0.5], 3: [0.1, 0.3] },
       ...{ 5: [0.3, 0.5], 6: [0.3, 0.3] },
       ...{ 9: [0.5, 0.5], 10: [0.5, 0.3] },
       ...{ 13: [0.7, 0.5], 14: [0.7, 0.3] },
       ...{ 17: [0.9, 0.5], 18: [0.9, 0.3] },
     })
-    const { position, direction } = getJewelryTransform(spread, STAGE, {
+    const { position, rotation } = getJewelryTransform(spread, STAGE, {
       spot: finger,
       position: 0.1,
       isFlipped: false,
     })
     expect(position.x).toBeCloseTo(x)
-    expect(direction.y).toBeCloseTo(1)
+    expect(getAxis(rotation).y).toBeCloseTo(1)
   })
 
   it('makes the ring smaller on the pinky than on the middle finger', () => {
@@ -142,13 +146,13 @@ describe('getJewelryTransform', () => {
     it('follows the bend: at the end of a bent finger it turns with the last phalanx', () => {
       // Up, then 90 degrees to the right at the last joint
       const bent = hand({ 9: [0.5, 0.5], 10: [0.5, 0.4], 11: [0.5, 0.3], 12: [0.55, 0.3] })
-      const { direction } = getJewelryTransform(bent, STAGE, {
+      const { rotation } = getJewelryTransform(bent, STAGE, {
         spot: 'middle',
         position: 1,
         isFlipped: false,
       })
-      expect(direction.x).toBeCloseTo(1)
-      expect(direction.y).toBeCloseTo(0)
+      expect(getAxis(rotation).x).toBeCloseTo(1)
+      expect(getAxis(rotation).y).toBeCloseTo(0)
     })
 
     it('covers both phalanges of the thumb, but not the palm', () => {

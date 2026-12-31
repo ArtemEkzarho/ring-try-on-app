@@ -4,7 +4,6 @@
   --ink: #000000;
   --ink-muted: #5c5c5c;
   --surface: #ececec;
-  --line: #cccccc;
   --radius: 8px;
   --header-height: clamp(44px, 8dvh, 60px);
 

@@ -82,7 +82,6 @@ export function getJewelryTransform(
 
     return {
       position: wrist.clone().addScaledVector(alongHand, -distance),
-      direction: alongHand,
       rotation: getRotation(alongHand, backOfHand, isFlipped),
       holeWidth,
     }
@@ -103,7 +102,6 @@ export function getJewelryTransform(
   return {
     // Depth is relative to the wrist; it decides which ring is in front when fingers overlap
     position: lowerJoint.clone().lerp(upperJoint, along),
-    direction,
     rotation: getRotation(direction, outward, isFlipped),
     // Index and ring finger knuckles are two finger widths apart
     holeWidth:
