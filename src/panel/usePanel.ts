@@ -68,7 +68,8 @@ export function usePanel({ panelRef, viewRef, stageRef, isVisible, onChange }: P
       y: event.clientY,
       drag: null,
       progress: 0,
-      moves: [],
+      // Counts for the speed: a busy phone reports a whole flick as a single move
+      moves: [{ time: event.timeStamp, distance: 0 }],
     }
   }
 

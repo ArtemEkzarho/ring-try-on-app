@@ -77,11 +77,14 @@ for (const { name, width, height } of SCREENS) {
       })
 
       await test.step('needs only a flick', async () => {
-        await tryOn.swipe(start, away(60), { steps: 4, pause: 8 })
-        expect(await tryOn.isPanelHidden()).toBe(true)
-        const tab = await tryOn.getCenter(tryOn.button('Show panel'))
-        await tryOn.swipe(tab, away(-60), { steps: 4, pause: 8 })
-        expect(await tryOn.isPanelHidden()).toBe(false)
+        // A busy phone reports the whole flick as a single move
+        for (const steps of [2, 1]) {
+          await tryOn.swipe(start, away(60), { steps, pause: 8 })
+          expect(await tryOn.isPanelHidden()).toBe(true)
+          const tab = await tryOn.getCenter(tryOn.button('Show panel'))
+          await tryOn.swipe(tab, away(-60), { steps, pause: 8 })
+          expect(await tryOn.isPanelHidden()).toBe(false)
+        }
       })
 
       await test.step('comes back when the swipe is interrupted', async () => {
